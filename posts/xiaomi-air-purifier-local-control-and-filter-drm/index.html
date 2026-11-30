@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+  <title>Local Control and Filter DRM in a Xiaomi Air Purifier - Bartosz Nitka</title>
+  <meta property="og:title" content="Local Control and Filter DRM in a Xiaomi Air Purifier - Bartosz Nitka" />
+  <meta name="twitter:title" content="Local Control and Filter DRM in a Xiaomi Air Purifier - Bartosz Nitka" />
+  <meta name="description" content="
+  How this post was written:
+  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See my series on working with clankers.
+
+
+The Xiaomi Mi Air Purifier 3H can be controlled over the local network.
+To obtain the secret required for that local control, I first had to log into Xiaomi&rsquo;s cloud.
+Its replaceable air filter also contains an NFC tag which records whether Xiaomi thinks the filter should still be usable.
+This was another product which was physically in my home but not entirely mine in software.">
+  <meta property="og:description" content="
+  How this post was written:
+  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See my series on working with clankers.
+
+
+The Xiaomi Mi Air Purifier 3H can be controlled over the local network.
+To obtain the secret required for that local control, I first had to log into Xiaomi&rsquo;s cloud.
+Its replaceable air filter also contains an NFC tag which records whether Xiaomi thinks the filter should still be usable.
+This was another product which was physically in my home but not entirely mine in software.">
+  <meta name="twitter:description" content="
+  How this post was written:
+  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it …">
+  <meta name="author" content="Bartosz Nitka"/>
+  <meta property="og:site_name" content="Bartosz Nitka" />
+  <meta property="og:url" content="http://niteria.github.io/posts/xiaomi-air-purifier-local-control-and-filter-drm/" />
+  <meta property="og:type" content="article" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="generator" content="Hugo 0.158.0">
+  <link rel="stylesheet" href="/css/style.css" media="all" />
+
+  <link rel="stylesheet" href="/css/syntax.css" media="all" />
+  <link rel="stylesheet" href="/css/custom.css" media="all" />
+
+  <script src="/js/script.js"></script>
+  <script src="/js/custom.js"></script>
+  <script defer src="/fontawesome/all.min.js"></script>
+</head>
+
+<body>
+
+<header class="site-header">
+  <nav class="site-navi">
+    <h1 class="site-title"><a href="/">Bartosz Nitka</a></h1>
+    <ul class="site-navi-items">
+      <li class="site-navi-item-archives"><a href="/archives/" title="Archives">Archives</a></li>
+      <li class="site-navi-item-about"><a href="/about/" title="About">About</a></li>
+    </ul>
+  </nav>
+</header>
+<hr class="site-header-bottom">
+
+  <div class="main" role="main">
+    <article class="article">
+      
+      
+      <h1 class="article-title">Local Control and Filter DRM in a Xiaomi Air Purifier</h1>
+      
+      <hr class="article-title-bottom">
+      <ul class="article-meta">
+        <li class="article-meta-date"><time>August 2, 2026</time></li>
+        <li class="article-meta-tags">
+          <a href="/tags/electronics/">
+            <i class="fa-solid fa-tag"></i>
+            electronics
+          </a>&nbsp;
+        </li>
+        <li class="article-meta-tags">
+          <a href="/tags/reverse-engineering/">
+            <i class="fa-solid fa-tag"></i>
+            reverse-engineering
+          </a>&nbsp;
+        </li>
+        <li class="article-meta-tags">
+          <a href="/tags/home-automation/">
+            <i class="fa-solid fa-tag"></i>
+            home-automation
+          </a>&nbsp;
+        </li>
+      </ul>
+      
+<aside class="toc">
+  <nav id="TableOfContents"></nav>
+</aside>
+      <aside class="clanker-note" style="border-left: 3px solid #999; padding: 0.4em 0.9em; margin: 1em 0; font-size: 0.92em; color: #555;">
+  <p style="margin: 0;"><strong>How this post was written:</strong>
+  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See <a href="http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/">my series on working with clankers</a>.</p>
+</aside>
+
+<p>The Xiaomi Mi Air Purifier 3H can be controlled over the local network.</p>
+<p>To obtain the secret required for that local control, I first had to log into Xiaomi&rsquo;s cloud.</p>
+<p>Its replaceable air filter also contains an NFC tag which records whether Xiaomi thinks the filter should still be usable.</p>
+<p>This was another product which was physically in my home but not entirely mine in software.</p>
+<h1 id="the-wrong-purifier-protocol">The wrong purifier protocol</h1>
+<p>In September 2022 I set out to automate my Xiaomi Mi Air Purifier 3H units locally.
+The purifier identifies itself as <code>zhimi.airpurifier.mb3</code>.
+Older Xiaomi purifier integrations used the company&rsquo;s <code>miIO</code> interface, but <a href="https://github.com/rytilahti/python-miio/issues/577">the 3/3H generation had moved to MIoT properties and services</a>.</p>
+<p>That distinction was easy to miss because both were hidden behind the same product family and much of the older documentation still looked applicable.
+Using the ordinary purifier commands produced errors.
+The correct <a href="https://github.com/rytilahti/python-miio"><code>python-miio</code></a> target was <code>airpurifiermiot</code>:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>miiocli airpurifiermiot --ip ADDRESS --token TOKEN status
+</span></span><span style="display:flex;"><span>miiocli airpurifiermiot --ip ADDRESS --token TOKEN set_mode favorite
+</span></span><span style="display:flex;"><span>miiocli airpurifiermiot --ip ADDRESS --token TOKEN set_favorite_level 7
+</span></span></code></pre></div><p>Once the protocol and model were correct, local operations covered power, mode, fan level, PM2.5, temperature, humidity, LEDs, child lock, buzzer and filter state.</p>
+<p>The awkward part was <code>TOKEN</code>.</p>
+<h1 id="cloud-assisted-local-control">Cloud-assisted local control</h1>
+<p>Each purifier had a 32-character hex token used to authenticate local packets.
+The practical way to recover it was <a href="https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor">Piotr Machowski&rsquo;s Xiaomi cloud-token extractor</a>.</p>
+<p>I created a Python virtual environment, installed <code>python-miio</code>, logged into my Xiaomi account and let <code>token_extractor.py</code> probe servers across regions (<code>cn</code>, <code>de</code>, <code>us</code>, <code>ru</code>, <code>tw</code>, <code>sg</code>, <code>in</code>, <code>i2</code>) until it found the devices on the European <code>de</code> server.
+It returned their local addresses, MAC addresses, models and tokens.</p>
+<p>After that bootstrap, the purifier could be controlled directly on the LAN.
+But <a href="http://niteria.github.io/posts/from-tuya-cloud-to-berry-on-openbeken/">the architecture was familiar from Tuya</a>: &ldquo;local control&rdquo; was a capability unlocked by asking a remote account service for a device secret.</p>
+<p>Provisioning could change tokens.
+Discovery did not naturally cross every subnet or VLAN arrangement.
+The credentials had to be stored as encrypted secrets rather than casual config values.</p>
+<p>The appliance did not need Xiaomi&rsquo;s servers for each fan-speed change.
+My ability to establish that relationship still depended on them.</p>
+<h1 id="when-the-sensor-is-thirty-minutes-old">When the sensor is thirty minutes old</h1>
+<p>The public MIoT v2 schema (<code>urn:miot-spec-v2:device:air-purifier:0000A007:zhimi-mb3</code>) made the purifier&rsquo;s properties inspectable, but exposing a property did not guarantee useful update behavior.</p>
+<p>One <a href="https://github.com/rytilahti/python-miio/issues/1281"><code>python-miio</code> issue</a> documented the PM2.5 value changing only roughly every thirty minutes.
+The workaround was to keep poking the purifier&rsquo;s <code>aqi_realtime_update_duration</code> property (<code>siid: 13</code>, <code>piid: 9</code>):</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>miiocli airpurifiermiot --ip ADDRESS --token TOKEN <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  raw_command set_properties <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  <span style="color:#e6db74">&#34;[{&#39;did&#39;: &#39;aqi_realtime_update_duration&#39;, &#39;siid&#39;: 13, &#39;piid&#39;: 9, &#39;value&#39;: 5}]&#34;</span>
+</span></span></code></pre></div><p>I wrapped that in a NixOS systemd oneshot service triggered every five seconds (<code>OnUnitActiveSec = &quot;5s&quot;</code>), reading the token from an agenix secret.</p>
+<p>The sensor, the local protocol and the schema all work.
+The number returned by a reasonable polling loop is still stale unless the client knows an undocumented behavioral precondition.</p>
+<h1 id="the-filter-has-an-opinion">The filter has an opinion</h1>
+<p>The cylindrical HEPA H13 filter (<code>M8R-FLH</code>) is a consumable, so replacing it periodically is reasonable.
+What is less obviously necessary is the NXP NTAG213 NFC tag attached to the bottom of it.</p>
+<p>The purifier reads the tag&rsquo;s 7-byte UID and a password-protected usage counter in page <code>0x08</code>.
+<a href="https://unethical.info/2024/01/24/hacking-my-air-purifier/">Unethical Info&rsquo;s writeup</a>—building on Flaming&rsquo;s Tech&rsquo;s reverse engineering—showed that the 4-byte password is derived by hashing the UID with SHA-1 and indexing four bytes from the digest using the last byte of the UID.</p>
+<p>In March 2024 I generated the passwords for two filters and sent three raw ISO 14443-3A frames with NFC Tools:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>1B&lt;password&gt;,3008,A20800000000
+</span></span></code></pre></div><p><code>1B</code> authenticates (<code>PWD_AUTH</code>), <code>3008</code> reads page <code>0x08</code> and <code>A20800000000</code> writes four zero bytes back to the counter.
+The purifier immediately reported the filters as having full life remaining again.</p>
+<p>That did not settle the more important question: whether a reused or aftermarket filter actually filtered air as well as an original.
+Resetting a counter proves that the counter is software, not that the filter material is good.</p>
+<h1 id="a-match-in-a-tent">A match in a tent</h1>
+<p>I bought both aftermarket and original filters and tried to compare them.</p>
+<p>The improvised test used a match as a particle source inside a tent.
+The idea was to create a small, repeatable dirty-air volume and observe how the purifier behaved with each filter.</p>
+<p>The result was inconclusive.
+Consumer PM2.5 sensing, airflow, smoke distribution, starting conditions and the tent itself introduced too many uncontrolled variables for me to defend a ranking.</p>
+<p>For the next replacement, I went back to an original filter.</p>
+<p>That outcome may look anticlimactic after reverse-engineering the NFC password derivation.
+It was the honest one.
+Defeating the tag prevented the purifier from making the purchasing decision for me.
+It did not supply evidence that the cheaper filter was equivalent.</p>
+<h1 id="two-different-ownership-problems">Two different ownership problems</h1>
+<p>The purifier contained two different kinds of software restriction.</p>
+<p>The first was access control around local networking.
+The hardware supported LAN control, but establishing it required a token recovered through Xiaomi&rsquo;s cloud account system.</p>
+<p>The second was control over a physical consumable.
+The filter&rsquo;s condition was represented partly by actual material and partly by a writable authenticated counter.</p>
+<p>In both cases, reverse engineering restored a choice rather than producing a predetermined answer.</p>
+<p>With the token, I could choose how to automate the purifier.
+With the NFC reset, I could choose whether a filter remained in service.
+I still needed to decide what was safe and useful.</p>
+<p>Open access to a device does not remove judgment.
+It makes the judgment mine.</p>
+    </article>
+
+    
+
+
+    <ul class="pager article-pager">
+      <li class="pager-newer">
+          <a href="/posts/installing-openwrt-on-a-xiaomi-ax3200/" data-toggle="tooltip" data-placement="top" title="Installing OpenWrt on a Xiaomi AX3200">&lt; Newer</a>
+      </li>
+      <li class="pager-older">
+        <a href="/posts/recreating-macbook-charge-control-on-nixos/" data-toggle="tooltip" data-placement="top" title="Recreating MacBook Charge Control on NixOS">Older &gt;</a>
+      </li>
+    </ul>
+  </div>
+
+
+<div class="site-footer">
+  <div class="copyright">&copy; Copyright 2019 Bartosz Nitka</div>
+  <ul class="site-footer-items">
+    <li class="site-footer-item-about"><a href="/about/" title="About">About</a></li>
+  </ul>
+  <div class="powerdby">
+    Powered by <a href="https://gohugo.io/">Hugo</a> and <a href="https://github.com/taikii/whiteplain">Whiteplain</a>
+  </div>
+</div>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-P5EZCXRPMM"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-P5EZCXRPMM');
+        }
+      </script>
+
+</body>
+</html>

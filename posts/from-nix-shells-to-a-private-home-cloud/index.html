@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+  <title>From Nix Shells to a Private Home Cloud - Bartosz Nitka</title>
+  <meta property="og:title" content="From Nix Shells to a Private Home Cloud - Bartosz Nitka" />
+  <meta name="twitter:title" content="From Nix Shells to a Private Home Cloud - Bartosz Nitka" />
+  <meta name="description" content="
+  How this post was written:
+  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See my series on working with clankers.
+
+
+I started using Nix because Haskell development environments were difficult to reproduce.
+Seven years later, one flake describes my desktops, laptops, server, Steam Deck, Raspberry Pis, virtual machines, user environment and Darwin machine.
+An OpenWrt router and Tailscale extend the same private DNS namespace to me wherever I am.
+The result is not a public cloud.
+It is my home network following me around.">
+  <meta property="og:description" content="
+  How this post was written:
+  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See my series on working with clankers.
+
+
+I started using Nix because Haskell development environments were difficult to reproduce.
+Seven years later, one flake describes my desktops, laptops, server, Steam Deck, Raspberry Pis, virtual machines, user environment and Darwin machine.
+An OpenWrt router and Tailscale extend the same private DNS namespace to me wherever I am.
+The result is not a public cloud.
+It is my home network following me around.">
+  <meta name="twitter:description" content="
+  How this post was written:
+  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it …">
+  <meta name="author" content="Bartosz Nitka"/>
+  <meta property="og:site_name" content="Bartosz Nitka" />
+  <meta property="og:url" content="http://niteria.github.io/posts/from-nix-shells-to-a-private-home-cloud/" />
+  <meta property="og:type" content="article" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="generator" content="Hugo 0.158.0">
+  <link rel="stylesheet" href="/css/style.css" media="all" />
+
+  <link rel="stylesheet" href="/css/syntax.css" media="all" />
+  <link rel="stylesheet" href="/css/custom.css" media="all" />
+
+  <script src="/js/script.js"></script>
+  <script src="/js/custom.js"></script>
+  <script defer src="/fontawesome/all.min.js"></script>
+</head>
+
+<body>
+
+<header class="site-header">
+  <nav class="site-navi">
+    <h1 class="site-title"><a href="/">Bartosz Nitka</a></h1>
+    <ul class="site-navi-items">
+      <li class="site-navi-item-archives"><a href="/archives/" title="Archives">Archives</a></li>
+      <li class="site-navi-item-about"><a href="/about/" title="About">About</a></li>
+    </ul>
+  </nav>
+</header>
+<hr class="site-header-bottom">
+
+  <div class="main" role="main">
+    <article class="article">
+      
+      
+      <h1 class="article-title">From Nix Shells to a Private Home Cloud</h1>
+      
+      <hr class="article-title-bottom">
+      <ul class="article-meta">
+        <li class="article-meta-date"><time>November 22, 2026</time></li>
+        <li class="article-meta-tags">
+          <a href="/tags/nixos/">
+            <i class="fa-solid fa-tag"></i>
+            nixos
+          </a>&nbsp;
+        </li>
+        <li class="article-meta-tags">
+          <a href="/tags/self-hosting/">
+            <i class="fa-solid fa-tag"></i>
+            self-hosting
+          </a>&nbsp;
+        </li>
+        <li class="article-meta-tags">
+          <a href="/tags/tailscale/">
+            <i class="fa-solid fa-tag"></i>
+            tailscale
+          </a>&nbsp;
+        </li>
+      </ul>
+      
+<aside class="toc">
+  <nav id="TableOfContents"></nav>
+</aside>
+      <aside class="clanker-note" style="border-left: 3px solid #999; padding: 0.4em 0.9em; margin: 1em 0; font-size: 0.92em; color: #555;">
+  <p style="margin: 0;"><strong>How this post was written:</strong>
+  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See <a href="http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/">my series on working with clankers</a>.</p>
+</aside>
+
+<p>I started using Nix because Haskell development environments were difficult to reproduce.</p>
+<p>Seven years later, one flake describes my desktops, laptops, server, Steam Deck, Raspberry Pis, virtual machines, user environment and Darwin machine.
+An OpenWrt router and Tailscale extend the same private DNS namespace to me wherever I am.</p>
+<p>The result is not a public cloud.
+It is my home network following me around.</p>
+<h1 id="it-started-with-haskell">It started with Haskell</h1>
+<p>My first Nix notes, from 2019, were about reproducible Haskell development.
+I wanted a project to specify its compiler, libraries and tools instead of relying on whatever happened to be installed on a machine.</p>
+<p>That sounds obvious until a Haskell project needs a particular GHC, native libraries, editor integration and a build environment shared between Linux and macOS.
+<a href="https://nixos.org/">Nix</a> offered a way to make those dependencies part of the project rather than part of workstation folklore.</p>
+<p>By early 2022, Nix was no longer only a development tool.
+I was editing <code>/etc/nixos/configuration.nix</code> and running:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-sh" data-lang="sh"><span style="display:flex;"><span>nixos-rebuild switch
+</span></span></code></pre></div><p><a href="http://niteria.github.io/posts/turning-an-acer-chromebook-into-a-linux-laptop/">An Acer Chromebook with community UEFI firmware</a> became one of the early experiments.
+NixOS could turn a locked-down appliance into an ordinary Linux computer, although getting its networking and boot path right was its own project.</p>
+<h1 id="the-first-server">The first server</h1>
+<p>In July 2022 I created <code>nixos-config</code> for a headless server.</p>
+<p>The initial configuration already contained most of the ideas which survived:</p>
+<ul>
+<li>PostgreSQL;</li>
+<li>self-hosted web applications;</li>
+<li>Podman;</li>
+<li>SSH;</li>
+<li>encrypted service credentials through <a href="https://github.com/ryantm/agenix">agenix</a>;</li>
+<li>a file-sync service;</li>
+<li>use as a remote Nix builder.</li>
+</ul>
+<p>The machine accumulated my gym tracker, YouTube dashboard, shopping list and other small applications.
+<a href="https://nixos.org/manual/nixos/stable/">NixOS</a> changed how I thought about operating them.</p>
+<p>A service was no longer a sequence of commands I had once typed.
+Its package, user, database dependency, environment, systemd unit and secret paths could be one reviewed configuration.</p>
+<p>Not everything became declarative.
+PostgreSQL still had mutable data.
+Accounts still existed inside applications.
+Power loss could still corrupt a Nix store.
+NixOS made the intended machine easier to reconstruct; it did not make operational state disappear.</p>
+<h1 id="flakes-eventually">Flakes, eventually</h1>
+<p>The server enabled the experimental flake commands from the beginning, but the actual system remained a large <code>configuration.nix</code> rebuilt through <code>NIXOS_CONFIG</code>.</p>
+<p>The first top-level flake arrived in June 2025.
+That did not instantly solve composition.
+Applications still lived in nested sources and path imports could ignore dirty local changes, which is an alarming property in a deployment workflow.</p>
+<p>In 2026 I converted the applications into real flake inputs and removed the remaining nested submodules.</p>
+<p>This is representative of my Nix journey.
+I rarely moved from &ldquo;old way&rdquo; to &ldquo;new way&rdquo; in one clean rewrite.
+I enabled a mechanism, used it where it helped, discovered what still leaked, and only later allowed it to reorganize the whole system.</p>
+<h1 id="nixos-becomes-my-desktop">NixOS becomes my desktop</h1>
+<p>In February 2025 I began planning a new desktop.
+The checklist was not a minimalist Linux installation:</p>
+<ul>
+<li>Dropbox and Zim;</li>
+<li>Bluetooth and messaging;</li>
+<li>i3, then Hyprland;</li>
+<li>CAD and 3D-printing tools;</li>
+<li>ZFS and media;</li>
+<li>electronics tools;</li>
+<li>Steam;</li>
+<li>GPU workloads;</li>
+<li>remote building.</li>
+</ul>
+<p>This became <code>zuffie-nixos</code> in July.
+The first version was deliberately simple: a pinned Nixpkgs, one host and one large configuration.</p>
+<p>Within weeks it was my primary desktop.
+It also became the place where I packaged missing tools, carried local patches and made awkward hardware combinations reproducible.</p>
+<p><a href="https://github.com/nix-community/home-manager">Home Manager</a> entered gradually too.
+I wanted Nix to define which dotfiles existed and how machines composed them, but I did not want to rebuild the world after every Neovim edit.
+The eventual compromise used <a href="https://github.com/outfoxxed/impurity.nix"><code>impurity.nix</code></a> for intentional impure symlinks on live-edited configuration while retaining declarative ownership around them.</p>
+<h1 id="one-repository-several-kinds-of-computer">One repository, several kinds of computer</h1>
+<p>The configuration spread to more machines: <a href="http://niteria.github.io/posts/recreating-macbook-charge-control-on-nixos/">an Intel MacBook</a>, another NVIDIA system, an Apple Silicon nix-darwin host and a Steam Deck with a reproducible installer.
+In October 2026, Raspberry Pis and <a href="http://niteria.github.io/posts/turning-an-acer-chromebook-into-a-linux-laptop/">the old Acer Chromebook</a> joined the flake too, followed by Apple Silicon Macs running NixOS directly: a MacBook Neo in October 2026, then an M4 and an M5 MacBook Air in November, running kernels from the <a href="https://github.com/aurora-silicon">Aurora</a> project.</p>
+<p>Copying a large host configuration stopped scaling.
+In February 2026 I split the repository into small host definitions and reusable roles:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>common
+</span></span><span style="display:flex;"><span>desktop
+</span></span><span style="display:flex;"><span>workstation
+</span></span><span style="display:flex;"><span>laptop
+</span></span><span style="display:flex;"><span>server
+</span></span><span style="display:flex;"><span>cuda
+</span></span><span style="display:flex;"><span>hardware-specific modules
+</span></span></code></pre></div><p>Hosts selected capabilities instead of inheriting copied blocks.
+Hardware and boot details remained local to the machine.
+Formatting, <code>deadnix</code>, <code>statix</code>, <code>treefmt</code> and pre-push checks made the personal infrastructure behave more like a maintained software project.</p>
+<p>In March, the old 2022 server finally moved into <code>zuffie-nixos</code> and <code>nixos-config</code> was retired.</p>
+<p>The old server kept <code>system.stateVersion = &quot;21.11&quot;</code>.
+Unifying the configuration did not mean pretending a stateful four-year-old machine was a fresh installation.
+It meant preserving its compatibility boundary while expressing it through the same module system as everything else.</p>
+<h1 id="the-router-joins-the-system">The router joins the system</h1>
+<p>NixOS made services reproducible, but they were still mostly available only at home.</p>
+<p>In June 2025 I <a href="http://niteria.github.io/posts/installing-openwrt-on-a-xiaomi-ax3200/">replaced the Xiaomi AX3200 firmware with OpenWrt</a>.
+The router took over stable DHCP reservations and private DNS through dnsmasq.</p>
+<p>In August I installed Tailscale on the router and <a href="https://tailscale.com/kb/1019/subnets">advertised the home subnet</a>.
+That was the important architectural change.</p>
+<p>Instead of publishing each service individually or installing Tailscale inside every appliance, an enrolled remote device could route to the ordinary home LAN through OpenWrt.
+The router also answered DNS requests from the tailnet through <a href="https://tailscale.com/kb/1054/dns">split DNS</a>.</p>
+<p>The result was:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>remote laptop or phone
+</span></span><span style="display:flex;"><span>        |
+</span></span><span style="display:flex;"><span>        | encrypted Tailscale connection
+</span></span><span style="display:flex;"><span>        v
+</span></span><span style="display:flex;"><span>OpenWrt subnet router and private DNS
+</span></span><span style="display:flex;"><span>        |
+</span></span><span style="display:flex;"><span>        +-- NixOS server applications
+</span></span><span style="display:flex;"><span>        +-- media workstation
+</span></span><span style="display:flex;"><span>        +-- devices which know nothing about Tailscale
+</span></span></code></pre></div><p>The same private service name worked on the sofa and away from home.
+The service did not need a public DNS record or an internet-facing port.</p>
+<h1 id="naming-is-part-of-access">Naming is part of access</h1>
+<p>Merely installing Tailscale did not produce that outcome.</p>
+<p>The subnet route needed approval.
+OpenWrt needed forwarding between its Tailscale and LAN zones.
+DNS had to accept requests from that interface.
+Clients had to accept advertised routes and split-DNS configuration.
+One laptop needed explicit client-routing support before the whole path worked.</p>
+<p>This taught me that remote access is an end-to-end property.
+A green &ldquo;connected&rdquo; indicator on both ends says little about route approval, firewall policy, name resolution or client trust.</p>
+<p>Private DNS was as important as packet reachability.
+Before it, dashboards tended to become bookmarks containing hostnames and port numbers.
+After it, the network had a stable vocabulary.</p>
+<h1 id="private-https">Private HTTPS</h1>
+<p>Some local applications need HTTPS even on a private network.
+Web Bluetooth, for example, requires a secure browser context.
+Authentication cookies and browser APIs also behave better when an internal service is not treated as an insecure exception.</p>
+<p>I maintain a local certificate authority.
+Its root certificate is installed on trusted clients, while per-service certificates and keys are encrypted with age and consumed by Nginx or the relevant service module.
+Changes trigger the necessary service restart.</p>
+<p>This preserves the private architecture:</p>
+<ul>
+<li>Tailscale enrollment grants network reachability;</li>
+<li>the local CA grants browser trust;</li>
+<li>application authentication grants service access.</li>
+</ul>
+<p>Installing the CA on a hardened Android phone remains a deliberate manual step.
+That inconvenience is part of the trust model rather than something hidden by a public certificate service.</p>
+<h1 id="what-runs-there">What runs there</h1>
+<p>The old headless server now declaratively runs PostgreSQL, several personal web applications, Forgejo and an Actions runner, Phorge, MQTT, Nginx and <a href="http://niteria.github.io/posts/taking-back-a-niimbot-label-printer/">a locally hosted label-printer frontend</a>.</p>
+<p>The workstation runs Jellyfin with GPU acceleration, Calibre Content Server, Audiobookshelf, media-processing jobs and isolated virtual machines.</p>
+<p>Some application backups are written into a synchronized Dropbox tree.
+The Calibre library also lives there.
+Media lives on ZFS.
+VM disks and application databases remain mutable state with varying levels of protection.</p>
+<p>This is not a complete disaster-recovery story.
+Dropbox synchronization is not immutable backup, and several services still lack an encoded full recovery path.
+The useful distinction is that these gaps are now visible as gaps in the architecture rather than assumptions scattered across machines.</p>
+<h1 id="reproducible-virtual-machines-need-identity">Reproducible virtual machines need identity</h1>
+<p>In 2026 I added NixOS virtual machines for isolated agent workloads.
+They were ordinary flake outputs using the same role system and agenix secrets as physical hosts.</p>
+<p>Recreating one exposed a subtle failure.
+Its SSH host key was also its agenix identity.
+When identity lived inside the replaceable disk, rebuilding the VM changed the key, broke secret decryption and invalidated host-key verification for jobs copying data out.</p>
+<p>The eventual design keeps both the stable SSH identity and the service state outside the disposable <code>.qcow2</code> root disk, materializing the host-managed encrypted identity into a fresh guest on first boot.
+The root disk can be deleted and recreated without the machine becoming a different machine.</p>
+<p>That distinction between configuration, mutable data and identity is one of the things NixOS made me confront explicitly.</p>
+<h1 id="the-private-cloud-is-the-network">The private cloud is the network</h1>
+<p><code>zuffie-nixos</code> is not complete and will never be complete.
+Its recent changes are mostly about the Apple Silicon laptops: pinned kernels, boot-chain handling and hardware workarounds.</p>
+<p>One repository now describes machines with very different histories and jobs.
+<a href="https://openwrt.org/">OpenWrt</a> gives them stable local addressing and naming.
+Tailscale carries that private network to my remote devices.
+The local CA extends trust without making the services public.
+NixOS defines how the services and hosts should be rebuilt.</p>
+<p>I began with the question &ldquo;how do I reproduce this Haskell environment?&rdquo;</p>
+<p>The same idea expanded until it described most of my personal computing environment.
+The applications are self-hosted, but their useful boundary is no longer the house.
+Wherever Tailscale connects, the home network is there.</p>
+    </article>
+
+    
+
+
+    <ul class="pager article-pager">
+      <li class="pager-newer">
+          <a href="/posts/how-i-ended-up-adding-deep-sleep-to-the-m4-macbook-air/" data-toggle="tooltip" data-placement="top" title="How I Ended Up Adding Deep Sleep to the M4 MacBook Air">&lt; Newer</a>
+      </li>
+      <li class="pager-older">
+        <a href="/posts/turning-an-acer-chromebook-into-a-linux-laptop/" data-toggle="tooltip" data-placement="top" title="Turning an Acer Chromebook Into a Linux Laptop">Older &gt;</a>
+      </li>
+    </ul>
+  </div>
+
+
+<div class="site-footer">
+  <div class="copyright">&copy; Copyright 2019 Bartosz Nitka</div>
+  <ul class="site-footer-items">
+    <li class="site-footer-item-about"><a href="/about/" title="About">About</a></li>
+  </ul>
+  <div class="powerdby">
+    Powered by <a href="https://gohugo.io/">Hugo</a> and <a href="https://github.com/taikii/whiteplain">Whiteplain</a>
+  </div>
+</div>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-P5EZCXRPMM"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-P5EZCXRPMM');
+        }
+      </script>
+
+</body>
+</html>

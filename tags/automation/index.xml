@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Automation on Bartosz Nitka</title>
+    <link>http://niteria.github.io/tags/automation/</link>
+    <description>Recent content in Automation on Bartosz Nitka</description>
+    <generator>Hugo</generator>
+    <language>en</language>
+    <managingEditor>niteria@gmail.com (Bartosz Nitka)</managingEditor>
+    <webMaster>niteria@gmail.com (Bartosz Nitka)</webMaster>
+    <copyright>&amp;copy; Copyright 2019 Bartosz Nitka</copyright>
+    <lastBuildDate>Wed, 29 Jul 2026 04:13:49 +0200</lastBuildDate>
+    <atom:link href="http://niteria.github.io/tags/automation/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>A Keyboard for Before the Operating System Boots</title>
+      <link>http://niteria.github.io/posts/a-keyboard-for-before-the-operating-system-boots/</link>
+      <pubDate>Wed, 29 Jul 2026 04:13:49 +0200</pubDate><author>niteria@gmail.com (Bartosz Nitka)</author>
+      <guid>http://niteria.github.io/posts/a-keyboard-for-before-the-operating-system-boots/</guid>
+      <description>&lt;aside class=&#34;clanker-note&#34; style=&#34;border-left: 3px solid #999; padding: 0.4em 0.9em; margin: 1em 0; font-size: 0.92em; color: #555;&#34;&gt;&#xA;  &lt;p style=&#34;margin: 0;&#34;&gt;&lt;strong&gt;How this post was written:&lt;/strong&gt;&#xA;  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See &lt;a href=&#34;http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/&#34;&gt;my series on working with clankers&lt;/a&gt;.&lt;/p&gt;&#xA;&lt;/aside&gt;&#xA;&#xA;&lt;p&gt;SSH works after the operating system boots, networking starts and remote access is configured.&lt;/p&gt;&#xA;&lt;p&gt;Sometimes the problem is earlier than that.&lt;/p&gt;&#xA;&lt;p&gt;I built a small controller which appears to the target as an ordinary USB keyboard but accepts commands from another computer over Bluetooth Low Energy.&#xA;It can type into firmware menus, boot pickers, recovery screens and disk-unlock prompts before the target has a network stack.&lt;/p&gt;</description>
+    </item>
+  </channel>
+</rss>

@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+  <title>From a Tapo C210 to a Fully Working Thingino Camera - Bartosz Nitka</title>
+  <meta property="og:title" content="From a Tapo C210 to a Fully Working Thingino Camera - Bartosz Nitka" />
+  <meta name="twitter:title" content="From a Tapo C210 to a Fully Working Thingino Camera - Bartosz Nitka" />
+  <meta name="description" content="
+  How this post was written:
+  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See my series on working with clankers.
+
+
+This story starts with a power socket.
+I had bought some Tuya sockets and discovered that controlling them programmatically with the stock firmware involved obtaining local keys through Tuya&rsquo;s API.
+The API access was a trial subscription which expired.
+It could be extended, but that left the obvious question: for how long?
+I eventually flashed the sockets with OpenBeken.
+It was a much better arrangement: my hardware kept working without anybody else&rsquo;s server or permission.
+When I wanted an indoor pan-and-tilt camera, I decided to start at the other end.
+Instead of buying a camera and only then finding out whether I could liberate it, I looked for one built around a chipset with alternative firmware support.
+That search led through OpenIPC and eventually to Thingino, an open-source firmware for cameras based on Ingenic SoCs.
+I bought a TP-Link Tapo C210 v3.
+My intended destination was simple: a standalone local camera with video, audio and pan-and-tilt control, useful without the Tapo application or cloud.
+The trip there was less direct.">
+  <meta property="og:description" content="
+  How this post was written:
+  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See my series on working with clankers.
+
+
+This story starts with a power socket.
+I had bought some Tuya sockets and discovered that controlling them programmatically with the stock firmware involved obtaining local keys through Tuya&rsquo;s API.
+The API access was a trial subscription which expired.
+It could be extended, but that left the obvious question: for how long?
+I eventually flashed the sockets with OpenBeken.
+It was a much better arrangement: my hardware kept working without anybody else&rsquo;s server or permission.
+When I wanted an indoor pan-and-tilt camera, I decided to start at the other end.
+Instead of buying a camera and only then finding out whether I could liberate it, I looked for one built around a chipset with alternative firmware support.
+That search led through OpenIPC and eventually to Thingino, an open-source firmware for cameras based on Ingenic SoCs.
+I bought a TP-Link Tapo C210 v3.
+My intended destination was simple: a standalone local camera with video, audio and pan-and-tilt control, useful without the Tapo application or cloud.
+The trip there was less direct.">
+  <meta name="twitter:description" content="
+  How this post was written:
+  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it …">
+  <meta name="author" content="Bartosz Nitka"/>
+  <meta property="og:site_name" content="Bartosz Nitka" />
+  <meta property="og:url" content="http://niteria.github.io/posts/thingino-on-tp-link-tapo-c210-v3/" />
+  <meta property="og:type" content="article" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="generator" content="Hugo 0.158.0">
+  <link rel="stylesheet" href="/css/style.css" media="all" />
+
+  <link rel="stylesheet" href="/css/syntax.css" media="all" />
+  <link rel="stylesheet" href="/css/custom.css" media="all" />
+
+  <script src="/js/script.js"></script>
+  <script src="/js/custom.js"></script>
+  <script defer src="/fontawesome/all.min.js"></script>
+</head>
+
+<body>
+
+<header class="site-header">
+  <nav class="site-navi">
+    <h1 class="site-title"><a href="/">Bartosz Nitka</a></h1>
+    <ul class="site-navi-items">
+      <li class="site-navi-item-archives"><a href="/archives/" title="Archives">Archives</a></li>
+      <li class="site-navi-item-about"><a href="/about/" title="About">About</a></li>
+    </ul>
+  </nav>
+</header>
+<hr class="site-header-bottom">
+
+  <div class="main" role="main">
+    <article class="article">
+      
+      
+      <h1 class="article-title">From a Tapo C210 to a Fully Working Thingino Camera</h1>
+      
+      <hr class="article-title-bottom">
+      <ul class="article-meta">
+        <li class="article-meta-date"><time>July 31, 2026</time></li>
+        <li class="article-meta-tags">
+          <a href="/tags/electronics/">
+            <i class="fa-solid fa-tag"></i>
+            electronics
+          </a>&nbsp;
+        </li>
+        <li class="article-meta-tags">
+          <a href="/tags/reverse-engineering/">
+            <i class="fa-solid fa-tag"></i>
+            reverse-engineering
+          </a>&nbsp;
+        </li>
+        <li class="article-meta-tags">
+          <a href="/tags/thingino/">
+            <i class="fa-solid fa-tag"></i>
+            thingino
+          </a>&nbsp;
+        </li>
+      </ul>
+      
+<aside class="toc">
+  <nav id="TableOfContents"></nav>
+</aside>
+      <aside class="clanker-note" style="border-left: 3px solid #999; padding: 0.4em 0.9em; margin: 1em 0; font-size: 0.92em; color: #555;">
+  <p style="margin: 0;"><strong>How this post was written:</strong>
+  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See <a href="http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/">my series on working with clankers</a>.</p>
+</aside>
+
+<p>This story starts with a power socket.</p>
+<p>I had bought <a href="http://niteria.github.io/posts/from-tuya-cloud-to-berry-on-openbeken/">some Tuya sockets</a> and discovered that controlling them programmatically with the stock firmware involved obtaining local keys through Tuya&rsquo;s API.
+The API access was a trial subscription which expired.
+It could be extended, but that left the obvious question: for how long?</p>
+<p>I eventually flashed the sockets with <a href="https://github.com/openshwprojects/OpenBK7231T_App">OpenBeken</a>.
+It was a much better arrangement: my hardware kept working without anybody else&rsquo;s server or permission.</p>
+<p>When I wanted an indoor pan-and-tilt camera, I decided to start at the other end.
+Instead of buying a camera and only then finding out whether I could liberate it, I looked for one built around a chipset with alternative firmware support.
+That search led through OpenIPC and eventually to <a href="https://github.com/themactep/thingino-firmware">Thingino</a>, an open-source firmware for cameras based on Ingenic SoCs.</p>
+<p>I bought a TP-Link Tapo C210 v3.
+My intended destination was simple: a standalone local camera with video, audio and pan-and-tilt control, useful without the Tapo application or cloud.
+The trip there was less direct.</p>
+<h1 id="opening-the-camera">Opening the camera</h1>
+<p>The top of the C210 comes off if you squish the case in the right places.
+Inside, the likely UART pads were fairly obvious.
+With the board viewed upside down relative to the T23 chip, they are labelled:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>TP2 TP1 TP3 TP4
+</span></span></code></pre></div><p><code>TP3</code> is ground, <code>TP4</code> is 3.3 V, <code>TP1</code> is the camera&rsquo;s TX line and <code>TP2</code> is RX.
+The layout matches the one documented on Thingino&rsquo;s wiki for <a href="https://github.com/themactep/thingino-firmware/wiki/Camera:-TP%E2%80%90Link-Tapo-C100-C110-C111">the Tapo C100, C110 and C111</a>.</p>
+<p>There was one catch: TP-Link had left an isolating resistor footprint unpopulated, so the <code>TP1</code> pad was physically present but disconnected.
+I bridged the empty zero-ohm resistor footprint with a loose strand of copper wire.
+It was not elegant, but it was enough.</p>
+<p>I connected a 3.3 V USB-to-UART adapter at 115200 baud, using ground, RX and TX but not the adapter&rsquo;s power output.
+The camera started talking:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>U-Boot 2013.07 (Dec 24 2024 - 15:41:57)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>Board: ISVP (Ingenic XBurst T23 SoC)
+</span></span><span style="display:flex;"><span>DRAM:  64 MiB
+</span></span><span style="display:flex;"><span>SF: Detected EN25QX64A
+</span></span><span style="display:flex;"><span>Autobooting in 1 seconds
+</span></span></code></pre></div><h1 id="this-is-fun">This is fun</h1>
+<p>The one-second countdown was not merely informational.
+Sending <code>slp</code> during it stopped autoboot and produced this:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>isvp_t23#
+</span></span></code></pre></div><p>I had a U-Boot shell.</p>
+<p>This was not strictly necessary for the final camera.
+It was, however, great fun.
+I could inspect memory and GPIOs, read arbitrary ranges from SPI flash, load files from the microSD card and alter the kernel command line without writing anything permanently.</p>
+<p>I did not arrive at this approach in a vacuum.
+I was heavily inspired by <a href="https://watchfulip.github.io/28-12-24/tp-link_c210_v2.html">Watchful IP&rsquo;s long-form investigation of a C210 v2</a>.
+That camera was a different hardware platform, but the post was a wonderful demonstration of treating even a limited U-Boot shell as a set of useful primitives: read selected flash bytes into RAM, change code or data there, jump to it with <code>go</code>, and use the kernel command line to reach a root shell.</p>
+<p>The other direct influence was <a href="https://drmnsamoliu.github.io/shell.html">DrmnSamoLiu&rsquo;s Tapo C200 Research Project</a>.
+Its “Getting a Shell” chapter documented the same <code>slp</code> password, the <code>init=/bin/sh</code> trick and the state of the half-initialized system afterwards.
+It also published <a href="https://github.com/nervous-inhuman/tplink-tapo-c200-re">a small <code>c200shell.py</code></a> which automated the race through U-Boot.
+My repository actually began with that script, including its <code># Author : DrmnSamoLiu</code> credit.</p>
+<p>The stock kernel lives at offset <code>0x70200</code>.
+I could load it into RAM and replace the normal init process with a shell:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>sf probe
+</span></span><span style="display:flex;"><span>sf read 0x80600000 0x70200 0x200000
+</span></span><span style="display:flex;"><span>setenv bootargs &#39;earlyprintk console=ttyS1,115200n8 mem=44M@0x0 rmem=20M@0x2C00000 rootwait rootfstype=squashfs init=/bin/sh root=/dev/mtdblock6 rw&#39;
+</span></span><span style="display:flex;"><span>bootm 0x80600000
+</span></span></code></pre></div><p>That booted TP-Link&rsquo;s kernel and root filesystem directly into <code>/bin/sh</code>.
+After mounting <code>/proc</code>, <code>/sys</code> and <code>/dev</code>, and keeping the watchdog fed, I had a useful root environment for exploring the stock system.</p>
+<p>I worked with a clanker to turn DrmnSamoLiu&rsquo;s C200 script into <code>c210shell.py</code> for this T23N camera.
+The addresses, prompt, baud rate, boot arguments and timing all needed changing, and the script grew into something much more robust.
+It waited for the serial device, caught the short U-Boot window, set the boot arguments, prepared the pseudo-filesystems and handed me an interactive shell.
+It also noticed camera reboots and reacquired the shell automatically.</p>
+<p>This was one of my takeaways from the project even before the camera worked.
+Building <code>c210shell.py</code> with clankers was fun, and it was a good division of labour.
+I could concentrate on reverse engineering the device: probing the hardware, forming hypotheses and deciding what experiment to run next.
+The clanker could turn the repetitive parts into a pleasant environment for doing that work.</p>
+<p>Instead of repeatedly racing a one-second countdown, retyping boot commands and rebuilding <code>/dev</code> after every restart, I got a reliable interactive loop.
+The automation did not replace the reverse engineering.
+It removed the friction around it.</p>
+<p>There was an easier route once I knew what I was looking at: the normal root password in the stock firmware was <code>slpingenic</code>.
+But discovering how to boot my own root shell was much more satisfying.</p>
+<h1 id="taking-inventory">Taking inventory</h1>
+<p>The stock system identified the important pieces of this particular C210:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>TP-Link Tapo C210 v3
+</span></span><span style="display:flex;"><span>SoC:       Ingenic T23N
+</span></span><span style="display:flex;"><span>Sensor:    SmartSens SC3336
+</span></span><span style="display:flex;"><span>Wi-Fi:     RTL8188FTV
+</span></span><span style="display:flex;"><span>Flash:     EN25QX64A, 8 MiB
+</span></span></code></pre></div><p>Its loaded modules provided another view of the hardware:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>8188fu
+</span></span><span style="display:flex;"><span>spi_tmi8150b_motor
+</span></span><span style="display:flex;"><span>spi_tmi8150b_ir_cut
+</span></span><span style="display:flex;"><span>sensor_sc3336_t23
+</span></span><span style="display:flex;"><span>tx_isp_t23
+</span></span></code></pre></div><p>The interesting part was the TMI8150B.
+The C210 does not drive its pan-and-tilt motors and IR-cut filter with a few ordinary GPIOs.
+It talks to a separate chip over SPI.
+TP-Link&rsquo;s modules call that chip TMI8150B, while Thingino&rsquo;s driver and the upstream discussion call it TMI8152; the TMI8152 driver is what runs it under Thingino.</p>
+<p>The flash contained a U-Boot/kernel/SquashFS arrangement with TP-Link-specific verification and factory partitions:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>mtd5   kernel       0x070200 - 0x1c0000
+</span></span><span style="display:flex;"><span>mtd6   rootfs       0x1c0000 - 0x3d0000
+</span></span><span style="display:flex;"><span>mtd7   rootfs_data  0x3d0000 - 0x770000
+</span></span><span style="display:flex;"><span>mtd10  firmware     0x070000 - 0x770000
+</span></span></code></pre></div><p>Before changing it, I dumped every MTD device and archived the stock firmware.
+Some partitions contain device-specific factory and calibration data.
+Making a backup while the original system still boots is much easier than wishing for one afterwards.</p>
+<h1 id="the-invisible-documentation">The invisible documentation</h1>
+<p>At this point I had root on the stock firmware and was trying to adapt OpenIPC to the camera.
+Searching the web made it look as if very little was known about this exact model.</p>
+<p>That impression was wrong.</p>
+<p>Both OpenIPC and Thingino have Discord and Telegram groups.
+A great deal of the useful knowledge about these cameras lives there: boot logs, half-finished ports, board photos, one-off experiments and conversations between people who already recognize the odd peripheral in front of you.
+Search engines do not index most of it.</p>
+<p>After I had already opened the camera, bridged its UART, gained root and started my own porting work, I searched the Telegram history directly.
+There I found Chaser Huang (<code>chaserhkj</code>), who was working on the same C210 revision and had already made significant progress.
+His work became <a href="https://github.com/themactep/thingino-firmware/pull/1183">Thingino PR #1183</a>.</p>
+<p>This changed my understanding of the problem.
+I was not exploring an entirely unknown camera; I had independently reached a project whose other half was hidden from normal web search.</p>
+<p>Thingino&rsquo;s Discord deserves a special mention too.
+It is an excellent place full of knowledgeable people who understand Ingenic cameras, their vendor SDKs and the many strange ways manufacturers connect otherwise familiar hardware.
+Information which looked like an isolated mystery on the public web was often already community knowledge there.</p>
+<h1 id="the-first-thingino-boot">The first Thingino boot</h1>
+<p>U-Boot let me try Thingino without touching the stock flash.
+With an initramfs on a FAT-formatted microSD card, the important part was only:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>mmc dev 0
+</span></span><span style="display:flex;"><span>fatload mmc 0:1 0x80600000 thingino-uImage-initramfs
+</span></span><span style="display:flex;"><span>setenv bootargs &#39;console=ttyS1,115200n8 mem=44M@0x0 rmem=20M@0x2C00000 root=/dev/ram rw init=/init&#39;
+</span></span><span style="display:flex;"><span>bootm 0x80600000
+</span></span></code></pre></div><p>We added this path to <code>c210shell.py</code> too.
+On 19 April 2026 I could boot Thingino from RAM, load the SC3336 sensor and <code>8188fu</code> Wi-Fi modules, start Prudynt, connect over SSH and open an RTSP stream:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>ffplay -rtsp_transport tcp \
+</span></span><span style="display:flex;"><span>  rtsp://thingino:thingino@CAMERA_IP:554/ch0
+</span></span></code></pre></div><p>That was a real camera image, but not yet a finished camera.
+It had a magenta tint, the motors did not work, and the browser preview appeared blank.</p>
+<p>The blank browser preview made the state look worse than it was.
+The RTSP test proved that capture and encoding worked, but I did not know why the web interface showed nothing.
+I used Thingino&rsquo;s microSD recovery process to install a full image permanently, but the C210 remained an unfinished project.</p>
+<h1 id="the-c200-side-quest">The C200 side quest</h1>
+<p>Later in April, I bought a Tapo C200 v5.
+It used the same T23N platform, RTL8188FTV Wi-Fi, TMI8150B SPI controller and practically the same PCB layout, but with an SC2336P sensor and an <code>XM25QH64C</code> SPI flash chip.
+The serial trick was the same: <code>slp</code> entered U-Boot, <code>slpingenic</code> worked on the stock login, and the stock system could be booted with <code>init=/bin/sh</code>.</p>
+<p>The important difference was that Thingino on the C200 just worked.</p>
+<p>That was encouraging and mildly annoying.
+It confirmed that the approach was sound and narrowed the C210 problem to its particular sensor and SPI-controlled peripherals, but it also gave me a working camera and less reason to immediately finish the obstinate one.</p>
+<h1 id="revision-numbers-matter">Revision numbers matter</h1>
+<p>The similarity between these two cameras comes with an important warning: it applies to these hardware revisions, not necessarily to every product called C200 or C210.</p>
+<p>Earlier reverse engineering shows how substantial the changes between revisions can be.
+A <a href="https://watchfulip.github.io/28-12-24/tp-link_c210_v2.html">C210 v2 documented by Watchful IP</a> used a SigmaStar ARM SoC, Linux 4.9 and a different boot chain and flash layout.
+My C210 v3 uses an Ingenic T23N MIPS SoC and Linux 3.10.14.</p>
+<p>The C200 name spans similarly different machines.
+<a href="https://www.hacefresko.com/posts/tp-link-tapo-c200-unauthenticated-rce">Older C200 research</a> describes a Realtek RTS3903, a 57600-baud UART and the root password <code>slprealtek</code>.
+My C200 v5 uses the Ingenic T23N, a 115200-baud UART and <code>slpingenic</code>.</p>
+<p>So “C200 and C210 are almost the same camera” can be true, while “all C200s and C210s are almost the same camera” is very false.
+The exact hardware revision belongs near the top of every set of flashing instructions.</p>
+<p>Meanwhile, C210 v3 support was taking shape upstream in Thingino.
+In March, <code>pastudan</code> had opened <a href="https://github.com/themactep/thingino-firmware/pull/1129">PR #1129</a> for the same T23N, SC3336 and RTL8188FTV hardware, bringing up the sensor, Wi-Fi, captive portal, SSH and the <code>mem=44M</code>/<code>rmem=20M</code> memory split.
+On 27 April, Chaser Huang (<code>chaserhkj</code>) opened <a href="https://github.com/themactep/thingino-firmware/pull/1183">PR #1183</a>, building on <code>sstepansky</code>&rsquo;s <code>spi-tmi8152</code> driver to wire up the TMI8152 motor module via a <code>modprobe.d</code> alias instead of relying on build order to overwrite the SDK&rsquo;s <code>motor.ko</code>.
+His PR comments also independently showed the same unpopulated UART isolating resistor I had run into.</p>
+<p>I watched the motor PR and commented on 1 May to ask what was needed to get it unstuck, but for a couple of months the C210 stayed in the category of “nearly works”.</p>
+<h1 id="send-in-the-clankers">Send in the clankers</h1>
+<p>On 27 July, Thingino maintainer Paul Philippov (<code>themactep</code>) closed both PRs after picking their profiles directly onto <code>master</code>: <code>pastudan</code>&rsquo;s into <code>configs/cameras/</code>, and <code>chaserhkj</code>&rsquo;s into <code>configs/cameras-exp/</code> with the <code>spi-tmi8152</code> motor override saved as a camera-local patch file so it would not affect other cameras.
+It was time to bring the clankers back for the remaining work.</p>
+<p>The clankers inspected my stock dumps, boot logs, Thingino&rsquo;s camera profile, the upstream pull requests and the running camera.
+They built images, booted and flashed them, queried GPIOs and kernel modules over SSH, moved the motors, sampled position feedback and checked streams.
+The clues were spread over source code, logs, a live embedded system and an upstream discussion, and each experiment suggested the next one.</p>
+<p>The build started from Thingino commit <code>c8ed6a8af</code> and this experimental profile:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>configs/cameras-exp/tplink_tapo_c210_t23n_sc3336_rtl8188ftv
+</span></span></code></pre></div><div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>CAMERA<span style="color:#f92672">=</span>tplink_tapo_c210_t23n_sc3336_rtl8188ftv <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  GROUP<span style="color:#f92672">=</span>exp ./build-container.sh
+</span></span></code></pre></div><p>The profile already selected the T23N platform, SC3336 sensor, <code>8188fu</code> Wi-Fi driver and experimental TMI8152 support.
+To turn on the motors, we applied <code>0001-spi-tmi8152-motor-module.patch</code> to <code>package/spi-tmi8152/</code> and added <code>BR2_PACKAGE_SPI_TMI8152_MOTOR=y</code> to the defconfig.
+That installed the TMI8152 driver as <code>tmi8152_spi_motor.ko</code> and added <code>alias motor tmi8152_spi_motor</code> under <code>/etc/modprobe.d/</code> as a reliable replacement for the generic Ingenic SDK <code>motor</code> module.</p>
+<p>There was an unrelated comedy interlude here.
+Firmware builds kept killing my graphical session, even with reduced parallelism.
+It looked like memory pressure, but it turned out that a short-lived Podman container exiting caused Hyprland to receive <code>SIGTERM</code>, after which the hy3 plugin crashed during shutdown.
+Keeping a persistent builder container avoided that particular trap.</p>
+<h1 id="two-missing-pieces-of-initialization">Two missing pieces of initialization</h1>
+<p>Having the correct driver was necessary but not sufficient.
+The first cold-boot problem was power sequencing.</p>
+<p>The motor driver could load and still fail to operate because the TMI8152 had not been enabled.
+GPIO 38 needed to be configured as an output and driven high before the module probed:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-sh" data-lang="sh"><span style="display:flex;"><span>gpio output <span style="color:#ae81ff">38</span>
+</span></span><span style="display:flex;"><span>gpio set <span style="color:#ae81ff">38</span> <span style="color:#ae81ff">1</span>
+</span></span></code></pre></div><p>We put that in an early <code>S01tmi8152-power</code> init script.
+After that, the motors could home at cold boot rather than merely working after the right sequence of manual commands.</p>
+<p>The second problem was the magenta image.
+The IR-cut device appeared, but the physical filter was not necessarily in the right state.
+Cycling it after device creation fixed the colour:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-sh" data-lang="sh"><span style="display:flex;"><span>ircut off
+</span></span><span style="display:flex;"><span>sleep <span style="color:#ae81ff">1</span>
+</span></span><span style="display:flex;"><span>ircut on
+</span></span></code></pre></div><p>That became a later <code>S58tmi8152-ircut</code> init script which first waits for <code>/dev/tmi8152_ir_cut</code>.</p>
+<p>Finally, the experimental profile kept its motor limits and startup position in a separate <code>motors.json</code> file, which had to be merged into <code>thingino.json</code> so they ended up in <code>/etc/thingino.json</code> in the image:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-json" data-lang="json"><span style="display:flex;"><span>{
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;motors&#34;</span>: {
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">&#34;gpio_invert&#34;</span>: <span style="color:#66d9ef">false</span>,
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">&#34;gpio_pan&#34;</span>: <span style="color:#e6db74">&#34;&#34;</span>,
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">&#34;gpio_power&#34;</span>: <span style="color:#ae81ff">38</span>,
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">&#34;gpio_switch&#34;</span>: <span style="color:#ae81ff">-1</span>,
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">&#34;gpio_tilt&#34;</span>: <span style="color:#e6db74">&#34;&#34;</span>,
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">&#34;homing&#34;</span>: <span style="color:#66d9ef">true</span>,
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">&#34;invert_x&#34;</span>: <span style="color:#ae81ff">0</span>,
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">&#34;invert_y&#34;</span>: <span style="color:#ae81ff">0</span>,
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">&#34;is_spi&#34;</span>: <span style="color:#66d9ef">true</span>,
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">&#34;pos_0&#34;</span>: <span style="color:#e6db74">&#34;3925,2218&#34;</span>,
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">&#34;speed_pan&#34;</span>: <span style="color:#ae81ff">430</span>,
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">&#34;speed_tilt&#34;</span>: <span style="color:#ae81ff">430</span>,
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">&#34;steps_pan&#34;</span>: <span style="color:#ae81ff">7850</span>,
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">&#34;steps_tilt&#34;</span>: <span style="color:#ae81ff">2730</span>
+</span></span><span style="display:flex;"><span>  }
+</span></span><span style="display:flex;"><span>}
+</span></span></code></pre></div><p>Buildroot&rsquo;s per-package staging made this surprisingly easy to get wrong.
+During incremental builds it retained stale copies of the configuration in dependent packages.
+For the final image I explicitly rebuilt <code>thingino-core</code>, <code>ingenic-sdk</code>, <code>thingino-agent</code> and <code>thingino-ha</code> before repacking it.</p>
+<h1 id="the-browser-was-innocent-mostly">The browser was innocent, mostly</h1>
+<p>There was still the original blank browser preview.</p>
+<p>In Chromium, WebRTC worked.
+In Brave, signalling succeeded but playback did not start.
+The camera was sending video all along; Brave was blocking autoplay for <code>camera.test</code>.
+Granting that site Autoplay permission made the preview appear.</p>
+<p>The mysterious browser failure from April had not been a Thingino porting problem at all.</p>
+<h1 id="the-final-flash">The final flash</h1>
+<p>By this point the camera was already running the partial Thingino installation from April, so I sent the final full image through Thingino&rsquo;s OTA script over SSH:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>CAMERA<span style="color:#f92672">=</span>tplink_tapo_c210_t23n_sc3336_rtl8188ftv <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  bash scripts/fw_ota.sh <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  output/master/tplink_tapo_c210_t23n_sc3336_rtl8188ftv-3.10.14-uclibc/images/thingino-tplink_tapo_c210_t23n_sc3336_rtl8188ftv.bin <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  CAMERA_IP
+</span></span></code></pre></div><p>A full-image update writes the data partition too.
+The camera came back as a <code>THINGINO-*</code> setup access point, so I provisioned Wi-Fi again through the captive portal and restored key-based SSH access.
+Thingino uses Dropbear; manual transfers from a modern OpenSSH client need <code>scp -O</code>.</p>
+<p>The final 8 MiB image had this SHA-256 digest:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>e546984644101070c2abf51bc60e4ec913b0d2a366d3a238a3a4f5bca37ef51f
+</span></span></code></pre></div><h1 id="cold-boot-test">Cold-boot test</h1>
+<p>I unplugged the camera and tested the exact image from a cold boot.</p>
+<p>It came back on Wi-Fi.
+GPIO 38 was output-high.
+The <code>motor</code> and <code>tmi8152_spi_dev</code> modules loaded, <code>/dev/motor</code> and <code>/dev/tmi8152_ir_cut</code> existed, and <code>motors-daemon</code> started automatically.
+The camera homed and settled at <code>3925,2218</code>.</p>
+<p>I moved it by <code>+500,+300</code>, saw the position feedback change, moved it back and restored the startup position.
+I toggled the IR-cut filter and captured daylight video with normal colours.</p>
+<p>The local stream finally had everything I wanted:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>rtsp://thingino:thingino@camera.test:554/ch0
+</span></span></code></pre></div><p>It provided H.264 video at 1920x1080 with AAC audio.
+The browser UI provided a working WebRTC preview and pan-and-tilt controls.</p>
+<p>The C210 now boots independently into a fully operational local camera.
+No Tapo application is involved.
+What began as an attempt to avoid repeating my Tuya experience turned into a very enjoyable tour through U-Boot, stock Linux, SPI-controlled motors, Buildroot staging, browser autoplay policy and clanker-assisted embedded debugging.</p>
+<p>The final fixes were small: one GPIO at the right time, one IR-cut cycle, the correct motor module and the correct configuration in the image.</p>
+<p>There was another lesson in it too.
+“I cannot find this on the web” is not the same as “nobody knows this”.
+In small hardware projects, much of the real documentation is still a conversation in a Telegram or Discord history.
+Finding the people can be as important as finding the datasheet.</p>
+    </article>
+
+    
+
+
+    <ul class="pager article-pager">
+      <li class="pager-newer">
+          <a href="/posts/recreating-macbook-charge-control-on-nixos/" data-toggle="tooltip" data-placement="top" title="Recreating MacBook Charge Control on NixOS">&lt; Newer</a>
+      </li>
+      <li class="pager-older">
+        <a href="/posts/from-tuya-cloud-to-berry-on-openbeken/" data-toggle="tooltip" data-placement="top" title="From Tuya Cloud to Berry on OpenBeken">Older &gt;</a>
+      </li>
+    </ul>
+  </div>
+
+
+<div class="site-footer">
+  <div class="copyright">&copy; Copyright 2019 Bartosz Nitka</div>
+  <ul class="site-footer-items">
+    <li class="site-footer-item-about"><a href="/about/" title="About">About</a></li>
+  </ul>
+  <div class="powerdby">
+    Powered by <a href="https://gohugo.io/">Hugo</a> and <a href="https://github.com/taikii/whiteplain">Whiteplain</a>
+  </div>
+</div>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-P5EZCXRPMM"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-P5EZCXRPMM');
+        }
+      </script>
+
+</body>
+</html>

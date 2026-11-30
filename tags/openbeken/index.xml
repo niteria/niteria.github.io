@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Openbeken on Bartosz Nitka</title>
+    <link>http://niteria.github.io/tags/openbeken/</link>
+    <description>Recent content in Openbeken on Bartosz Nitka</description>
+    <generator>Hugo</generator>
+    <language>en</language>
+    <managingEditor>niteria@gmail.com (Bartosz Nitka)</managingEditor>
+    <webMaster>niteria@gmail.com (Bartosz Nitka)</webMaster>
+    <copyright>&amp;copy; Copyright 2019 Bartosz Nitka</copyright>
+    <lastBuildDate>Thu, 30 Jul 2026 04:13:49 +0200</lastBuildDate>
+    <atom:link href="http://niteria.github.io/tags/openbeken/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>From Tuya Cloud to Berry on OpenBeken</title>
+      <link>http://niteria.github.io/posts/from-tuya-cloud-to-berry-on-openbeken/</link>
+      <pubDate>Thu, 30 Jul 2026 04:13:49 +0200</pubDate><author>niteria@gmail.com (Bartosz Nitka)</author>
+      <guid>http://niteria.github.io/posts/from-tuya-cloud-to-berry-on-openbeken/</guid>
+      <description>&lt;aside class=&#34;clanker-note&#34; style=&#34;border-left: 3px solid #999; padding: 0.4em 0.9em; margin: 1em 0; font-size: 0.92em; color: #555;&#34;&gt;&#xA;  &lt;p style=&#34;margin: 0;&#34;&gt;&lt;strong&gt;How this post was written:&lt;/strong&gt;&#xA;  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See &lt;a href=&#34;http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/&#34;&gt;my series on working with clankers&lt;/a&gt;.&lt;/p&gt;&#xA;&lt;/aside&gt;&#xA;&#xA;&lt;p&gt;I bought a Tuya smart socket because I wanted a smart socket.&lt;/p&gt;&#xA;&lt;p&gt;Before long, I was extracting encryption keys, opening plastic cases, soldering UART wires, debugging unfamiliar Wi-Fi chips and adding a programming language to alternative firmware.&lt;/p&gt;&#xA;&lt;p&gt;The socket itself was only the beginning.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Turning On an Xbox With a Chain of Infrared</title>
+      <link>http://niteria.github.io/posts/turning-on-an-xbox-with-a-chain-of-infrared/</link>
+      <pubDate>Sun, 26 Jul 2026 04:13:49 +0200</pubDate><author>niteria@gmail.com (Bartosz Nitka)</author>
+      <guid>http://niteria.github.io/posts/turning-on-an-xbox-with-a-chain-of-infrared/</guid>
+      <description>&lt;aside class=&#34;clanker-note&#34; style=&#34;border-left: 3px solid #999; padding: 0.4em 0.9em; margin: 1em 0; font-size: 0.92em; color: #555;&#34;&gt;&#xA;  &lt;p style=&#34;margin: 0;&#34;&gt;&lt;strong&gt;How this post was written:&lt;/strong&gt;&#xA;  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See &lt;a href=&#34;http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/&#34;&gt;my series on working with clankers&lt;/a&gt;.&lt;/p&gt;&#xA;&lt;/aside&gt;&#xA;&#xA;&lt;p&gt;My television came from the United States.&#xA;I live in a country with 230 V mains.&lt;/p&gt;&#xA;&lt;p&gt;This meant that turning on the television began with turning on a 230-to-110 V transformer.&#xA;By the time I had made the whole media setup convenient, one button involved a smart plug, two infrared receivers, two infrared transmitters and an Xbox.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Building a Kindle Page Turner Twice</title>
+      <link>http://niteria.github.io/posts/building-a-kindle-page-turner-twice/</link>
+      <pubDate>Sat, 25 Jul 2026 04:13:49 +0200</pubDate><author>niteria@gmail.com (Bartosz Nitka)</author>
+      <guid>http://niteria.github.io/posts/building-a-kindle-page-turner-twice/</guid>
+      <description>&lt;aside class=&#34;clanker-note&#34; style=&#34;border-left: 3px solid #999; padding: 0.4em 0.9em; margin: 1em 0; font-size: 0.92em; color: #555;&#34;&gt;&#xA;  &lt;p style=&#34;margin: 0;&#34;&gt;&lt;strong&gt;How this post was written:&lt;/strong&gt;&#xA;  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See &lt;a href=&#34;http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/&#34;&gt;my series on working with clankers&lt;/a&gt;.&lt;/p&gt;&#xA;&lt;/aside&gt;&#xA;&#xA;&lt;p&gt;I wanted to turn pages while reading in bed without reaching for the Kindle.&lt;/p&gt;&#xA;&lt;p&gt;I solved that problem twice.&#xA;The first solution was an ESP8266, a power bank and a custom enclosure shaped like a laser pointer.&#xA;The second was a cheap Tuya scene switch, OpenBeken and Berry.&lt;/p&gt;&#xA;&lt;p&gt;The second remote was much smaller.&#xA;Getting there took a year.&lt;/p&gt;</description>
+    </item>
+  </channel>
+</rss>

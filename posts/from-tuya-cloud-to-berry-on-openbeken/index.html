@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+  <title>From Tuya Cloud to Berry on OpenBeken - Bartosz Nitka</title>
+  <meta property="og:title" content="From Tuya Cloud to Berry on OpenBeken - Bartosz Nitka" />
+  <meta name="twitter:title" content="From Tuya Cloud to Berry on OpenBeken - Bartosz Nitka" />
+  <meta name="description" content="
+  How this post was written:
+  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See my series on working with clankers.
+
+
+I bought a Tuya smart socket because I wanted a smart socket.
+Before long, I was extracting encryption keys, opening plastic cases, soldering UART wires, debugging unfamiliar Wi-Fi chips and adding a programming language to alternative firmware.
+The socket itself was only the beginning.">
+  <meta property="og:description" content="
+  How this post was written:
+  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See my series on working with clankers.
+
+
+I bought a Tuya smart socket because I wanted a smart socket.
+Before long, I was extracting encryption keys, opening plastic cases, soldering UART wires, debugging unfamiliar Wi-Fi chips and adding a programming language to alternative firmware.
+The socket itself was only the beginning.">
+  <meta name="twitter:description" content="
+  How this post was written:
+  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it …">
+  <meta name="author" content="Bartosz Nitka"/>
+  <meta property="og:site_name" content="Bartosz Nitka" />
+  <meta property="og:url" content="http://niteria.github.io/posts/from-tuya-cloud-to-berry-on-openbeken/" />
+  <meta property="og:type" content="article" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="generator" content="Hugo 0.158.0">
+  <link rel="stylesheet" href="/css/style.css" media="all" />
+
+  <link rel="stylesheet" href="/css/syntax.css" media="all" />
+  <link rel="stylesheet" href="/css/custom.css" media="all" />
+
+  <script src="/js/script.js"></script>
+  <script src="/js/custom.js"></script>
+  <script defer src="/fontawesome/all.min.js"></script>
+</head>
+
+<body>
+
+<header class="site-header">
+  <nav class="site-navi">
+    <h1 class="site-title"><a href="/">Bartosz Nitka</a></h1>
+    <ul class="site-navi-items">
+      <li class="site-navi-item-archives"><a href="/archives/" title="Archives">Archives</a></li>
+      <li class="site-navi-item-about"><a href="/about/" title="About">About</a></li>
+    </ul>
+  </nav>
+</header>
+<hr class="site-header-bottom">
+
+  <div class="main" role="main">
+    <article class="article">
+      
+      
+      <h1 class="article-title">From Tuya Cloud to Berry on OpenBeken</h1>
+      
+      <hr class="article-title-bottom">
+      <ul class="article-meta">
+        <li class="article-meta-date"><time>July 30, 2026</time></li>
+        <li class="article-meta-tags">
+          <a href="/tags/electronics/">
+            <i class="fa-solid fa-tag"></i>
+            electronics
+          </a>&nbsp;
+        </li>
+        <li class="article-meta-tags">
+          <a href="/tags/openbeken/">
+            <i class="fa-solid fa-tag"></i>
+            openbeken
+          </a>&nbsp;
+        </li>
+        <li class="article-meta-tags">
+          <a href="/tags/reverse-engineering/">
+            <i class="fa-solid fa-tag"></i>
+            reverse-engineering
+          </a>&nbsp;
+        </li>
+      </ul>
+      
+<aside class="toc">
+  <nav id="TableOfContents"></nav>
+</aside>
+      <aside class="clanker-note" style="border-left: 3px solid #999; padding: 0.4em 0.9em; margin: 1em 0; font-size: 0.92em; color: #555;">
+  <p style="margin: 0;"><strong>How this post was written:</strong>
+  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See <a href="http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/">my series on working with clankers</a>.</p>
+</aside>
+
+<p>I bought a Tuya smart socket because I wanted a smart socket.</p>
+<p>Before long, I was extracting encryption keys, opening plastic cases, soldering UART wires, debugging unfamiliar Wi-Fi chips and adding a programming language to alternative firmware.</p>
+<p>The socket itself was only the beginning.</p>
+<h1 id="local-with-permission">Local, with permission</h1>
+<p>My first attempt at controlling the socket was through Tuya&rsquo;s supported path.
+I created a cloud project, obtained API credentials and used <a href="https://github.com/jasonacox/tinytuya">TinyTuya</a> to discover the device&rsquo;s local key.
+With the device ID, address and key, a Python program on my network could switch the outlet without sending every command through the cloud:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#f92672">import</span> tinytuya
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>d <span style="color:#f92672">=</span> tinytuya<span style="color:#f92672">.</span>OutletDevice(dev_id<span style="color:#f92672">=</span>DEVICE_ID, address<span style="color:#f92672">=</span>ADDRESS, local_key<span style="color:#f92672">=</span>LOCAL_KEY, version<span style="color:#f92672">=</span><span style="color:#ae81ff">3.4</span>)
+</span></span><span style="display:flex;"><span>d<span style="color:#f92672">.</span>turn_off()
+</span></span></code></pre></div><p>This worked, but there was an awkward dependency hiding in the word &ldquo;local&rdquo;.
+The socket accepted local commands, but obtaining the key required Tuya&rsquo;s API.
+My API access was a trial subscription which expired.
+I could ask for an extension, but that merely changed the expiry date.</p>
+<p>The first note on my Tuya project page became:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>DUMP THE LOCAL KEYS AS SOON AS POSSIBLE
+</span></span></code></pre></div><p>I had local control of hardware I owned, for as long as I retained a secret which somebody else&rsquo;s service had temporarily agreed to reveal.
+That was better than mandatory cloud control, but it was not the arrangement I wanted.</p>
+<h1 id="the-monitors-from-hell">The monitors from hell</h1>
+<p>The socket had a job waiting for it.</p>
+<p>My NVIDIA system had three monitors, including a Samsung Odyssey G7.
+Sometimes waking them from deep sleep hung the graphics stack or the whole machine.
+This was not an entirely novel failure: reports about Odyssey G7, G8 and G9 displays failing to wake, showing a black screen or freezing NVIDIA systems were easy to find.</p>
+<p>I tried the civilized fixes first.
+I looked at driver versions, turned off Adaptive Sync and G-SYNC, and went through refresh-rate combinations.
+The problem remained intermittent, which made every attempted fix particularly convincing right until it failed again.</p>
+<p>The uncivilized fix was to remove AC power from the monitors when the screen blanked, and restore it when the session woke.
+That was the socket&rsquo;s job.
+In Tuya&rsquo;s app I had named it &ldquo;Monitory&rdquo;, which is Polish for monitors.</p>
+<p>So a cheap socket was about to become part of my computer&rsquo;s reliability, and its key came from a trial subscription.</p>
+<h1 id="replacing-the-firmware">Replacing the firmware</h1>
+<p>In September 2024 I started looking for alternative firmware.
+Before opening the socket, I also tried to understand what its stock firmware was saying on the network.</p>
+<p>I found <a href="https://github.com/FrBerger83/EspTuya">EspTuya</a>, an Arduino sketch which implemented enough of Tuya&rsquo;s local protocol to parse and decrypt messages.
+It was messy, but I was glad it existed.
+I ran it against the socket and captured a 204-byte UDP broadcast beginning with Tuya&rsquo;s <code>0x000055aa</code> header.
+The parser identified protocol command <code>0x23</code>, decrypted the AES-128 payload and recovered the device&rsquo;s JSON announcement, including its address, gateway ID, product key and protocol version 3.4.</p>
+<p>That was a useful look below TinyTuya&rsquo;s interface.
+The supposedly simple local switch was speaking a framed, encrypted protocol with version-specific behavior, CRCs and discovery messages.
+I thought about cleaning EspTuya up into a proper project, but never did.</p>
+<p>The socket contained a Tuya T34 module, which is a BK7231N, and <a href="https://github.com/openshwprojects/OpenBK7231T_App">OpenBeken</a> supported it.
+OpenBeken is open-source firmware for a broad collection of Wi-Fi and Bluetooth microcontrollers found in inexpensive smart devices.
+It provides local HTTP and MQTT control and a substantial amount of compatibility with Tasmota&rsquo;s interfaces.</p>
+<p>The attractive route was an over-the-air conversion.
+I tried <code>tuya-convert</code>, but newer Tuya firmware had closed that route with a different PSK identity mechanism.</p>
+<p>So, in February 2025, I opened the socket.</p>
+<figure><img src="/static/tuya/opened-socket.jpg"
+    alt="An opened smart socket on a desk: the circuit board with its two brass contacts stands on the socket&#39;s base, and the white front cover lies next to it." width="480">
+</figure>
+
+<p>Next to the Wi-Fi module the board had a BL0942 chip for power measurement and an AMS1117 regulator.
+I soldered wires to the serial pins and to the regulator, so that I could run the board from 12 V on the bench instead of from the mains.
+Then I used <code>hid_download_py</code> to talk to the bootloader.</p>
+<figure><img src="/static/tuya/module-and-meter.jpg"
+    alt="A close-up of the blue circuit board. At the top is the Wi-Fi module, a chip marked T34 next to a zigzag antenna trace. At the bottom is a small chip marked BL0942." width="480">
+</figure>
+
+<p>It did not work cleanly at first.
+Reads came back with CRC errors, and some devices only cooperated at a lower baud rate.
+In the end I dumped the stock firmware, wrote OpenBeken and ignored the CRC complaints.</p>
+<p>A later device taught me more about failures like that.
+It had an LN882H chip, and nothing I tried could talk to it.
+I suspected the tools, and then the 3.3 V supply.
+Finally I pulled out a logic analyzer and found that my FTDI adapter wasn&rsquo;t sending anything on its transmit line.
+A CH340G adapter worked right away.
+The strange part is that I had flashed six BK7231 chips with that same FTDI adapter.</p>
+<p>That is now one of my standard debugging steps.
+When a serial protocol makes no sense, check whether there is actually a serial waveform before developing a theory about the protocol.</p>
+<p>With OpenBeken on the socket, I configured the relay, LED, button and power meter.
+It no longer needed a Tuya account, an API trial or a preserved local key.</p>
+<p>Now the monitors could get their uncivilized fix.
+I wrote a watchdog which listened to XScreenSaver:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>BLANK
+</span></span><span style="display:flex;"><span>UNBLANK
+</span></span></code></pre></div><p>It delayed and coalesced those events, called the socket&rsquo;s HTTP API, and dealt with the consequences of displays physically disappearing from X11.
+On power-on it moved an i3 workspace back to the right output.
+It also stopped and restarted Plasma and picom around the transition, because they otherwise consumed CPU or became confused by the changing display topology.</p>
+<p>The setup was absurdly specific to my computer, but it worked.
+The monitors no longer got an opportunity to negotiate their unreliable wake-up path.
+They woke because a relay restored mains power.</p>
+<h1 id="one-socket-becomes-a-collection">One socket becomes a collection</h1>
+<p>After the first conversion, I started opening the other devices.</p>
+<p>The collection grew to include sockets for the monitors, television and 3D printer, as well as scene buttons, a USB adapter, smart switches, an IR remote, sensors and lights.
+OpenBeken&rsquo;s Tasmota-compatible HTTP interface let the <a href="https://github.com/jneilliii/OctoPrint-Tasmota">OctoPrint-Tasmota</a> plugin control the printer outlet.
+Simple rules gave one of the sockets a timed shutoff.
+The sockets that measure power had to be calibrated again, which I did with a multimeter and a 40 W incandescent bulb.</p>
+<p>Not every device used the same chip.
+I encountered BK7231 variants, LN882H, BL602 and ECR6600 modules, each with different tools and different ways to fail.</p>
+<p>I documented that work as <code>niterian</code> on Elektroda.
+For the LN882H device I <a href="https://www.elektroda.com/rtvforum/topic4096854.html#21430175">unpacked Tuya&rsquo;s own flashing tool</a>, which turned out to be a Python program packed with PyInstaller, and compared its protocol with the open-source loader.
+<a href="https://www.elektroda.com/rtvforum/topic4096854-30.html#21443865">The dead UART adapter</a> is written up there too, and so is a crash in OpenBeken&rsquo;s GPIO Doctor on pin P13.
+For a BL602 switch I <a href="https://www.elektroda.com/rtvforum/topic4038947.html#21447454">desoldered the module</a> because its serial pins were hard to reach, flashed it with BouffaloLab&rsquo;s tool, and posted the log and the configuration that worked.</p>
+<p>This was my route into the OpenBeken community.
+I had begun as a user trying to make some sockets independent.
+Soon I was filing bug reports from real devices and testing the fixes.</p>
+<h1 id="the-limits-of-a-command-language">The limits of a command language</h1>
+<p>OpenBeken already had useful scripting.
+Commands, aliases, change handlers and scheduled events could express a surprising amount of automation.
+My devices were proof of that.</p>
+<p>They also exposed rough edges.</p>
+<p>I reported that <a href="https://github.com/openshwprojects/OpenBK7231T_App/issues/1537"><code>SendGet</code> could not authenticate</a> when one password-protected OpenBeken device needed to control another.
+I found that <a href="https://github.com/openshwprojects/OpenBK7231T_App/issues/1541">an IR event registered with <code>addEventHandler3</code> ignored its third argument</a>, the one that tells a held button from a fresh press.
+That one came up while <a href="http://niteria.github.io/posts/turning-on-an-xbox-with-a-chain-of-infrared/">turning on an Xbox</a>.
+And <a href="https://github.com/openshwprojects/OpenBK7231T_App/issues/1543">a power-threshold handler never fired below 20 watts</a>.
+I misread the code while looking for the reason.
+Another contributor, xjikka, found it: those events were only processed when MQTT was enabled, and I had it disabled.</p>
+<p>For larger scripts I wanted ordinary language features: functions, closures, modules, callbacks and a persistent interpreter.
+I also liked OpenBeken&rsquo;s goal of Tasmota compatibility.
+Tasmota already had an answer to this problem: <a href="https://berry-lang.github.io/">Berry</a>.</p>
+<p>Berry is a small dynamically typed language designed for embedded systems.
+Tasmota uses it as a higher-level scripting environment over firmware APIs.
+On 23 February 2025 I compiled Berry from its repository and started putting it into OpenBeken.</p>
+<h1 id="can-it-turn-off-a-socket">Can it turn off a socket?</h1>
+<p>The first goal was deliberately small.
+I added a <code>berry</code> console command which evaluates its argument as Berry code, and bound one OpenBeken function to it:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>berry channelSet(1, 0)
+</span></span></code></pre></div><p>It turned off my smart plug.</p>
+<p>The same day I opened <a href="https://github.com/openshwprojects/OpenBK7231T_App/pull/1544">PR #1544, &ldquo;[POC] Run berry-lang&rdquo;</a>.
+The description was candid about the state of it.
+The proof of concept created a new VM for each evaluation, many Berry features were disabled, the build integration was messy, and I did not know what it would cost in binary size, RAM and stack on OpenBeken&rsquo;s many targets.
+OpenBeken also already had a scripting language, so &ldquo;here is another language&rdquo; was not self-evidently an improvement.</p>
+<p>The longer-term case was stronger:</p>
+<ul>
+<li>Berry APIs compatible with Tasmota&rsquo;s;</li>
+<li>an <code>autoexec.be</code> that runs at startup;</li>
+<li>reusable modules stored on the device&rsquo;s filesystem and shared between users.</li>
+</ul>
+<p>The maintainer answered the same evening:</p>
+<blockquote>
+<p>Very nice and promising [&hellip;] I really like the idea. I&rsquo;ve been thinking about doing similar but I considered lua, didn&rsquo;t check out berry yet but it seems good.</p>
+</blockquote>
+<p>He built it too.
+The firmware for the BK7231N grew from 486 KB to 531 KB.</p>
+<p>He also wanted it in OpenBeken&rsquo;s Windows simulator, which is where the project&rsquo;s self-tests run.
+Getting it there found a bug in Berry itself.
+Built with Microsoft&rsquo;s compiler, Berry&rsquo;s <code>ffs</code> function was off by one, and the interpreter corrupted its own memory as soon as it started.
+I <a href="https://github.com/berry-lang/berry/issues/460">reported it</a> with a fix.
+One of Berry&rsquo;s maintainers replied: &ldquo;Oh this is bad. I never compiled under MSVC so I never saw the problem.&rdquo;
+The fix was merged the next day, and two more small ones followed.</p>
+<p>The tiny relay test grew.
+I worked on closures, callbacks, timers, file imports and the lifetime of the interpreter.
+I studied how Tasmota kept one interpreter alive and connected its timers to the host firmware.</p>
+<p>By 10 March this made my plug toggle every second:</p>
+<pre tabindex="0"><code class="language-berry" data-lang="berry">state = 1
+var tick
+def tick()
+  state = 1 - state
+  channelSet(1, state)
+  delayMs(1000, tick)
+end
+tick()
+</code></pre><p>Two days later the firmware could import an <code>autoexec.be</code> module, and I had ported a countdown timer to it.
+It watched a relay, counted a channel down once per second, let the duration be changed from the web interface, and switched the load off at zero.
+It was a port of a timer script I already ran on one of the sockets.</p>
+<p>That evening I wrote that the pull request had &ldquo;achieved its proof-of-concept goals and reached its threshold of usefulness&rdquo;.
+Within hours another contributor, NonPIayerCharacter, had an AHT10 temperature sensor talking over I2C from a Berry script.
+The maintainer&rsquo;s verdict was &ldquo;certainly worth merging as-is&rdquo;, as long as it was disabled by default.</p>
+<p>The PR was merged on 30 March 2025.</p>
+<h1 id="a-real-device-finds-a-real-limit">A real device finds a real limit</h1>
+<p>I eventually used Berry in <a href="http://niteria.github.io/posts/building-a-kindle-page-turner-twice/">a two-button page-turning remote for KOReader on a Kindle</a>.
+That project has its own longer story, but one part belongs here because it found a firmware problem.</p>
+<p>The Berry module handled the two buttons, the requests to KOReader, an inactivity timer and deep sleep.</p>
+<p>Importing the module from the console worked.
+Importing it from an <code>addRepeatingEvent</code> timer crashed the BK7231N.
+The same Berry code was running in two different RTOS tasks: the HTTP handler had enough stack, and the timer task did not.
+I measured each task&rsquo;s free stack, raised the timer task&rsquo;s stack size, and the import worked.
+The diagnosis is in <a href="https://github.com/openshwprojects/OpenBK7231T_App/issues/1663">issue #1663</a>.
+On the remote I worked around it by having the timer only schedule the import.</p>
+<p>The language passed its tests on a desktop and ran correctly through one entry point, then fell over because another entry point ran it on a smaller stack.</p>
+<h1 id="berry-finds-bugs-below-berry">Berry finds bugs below Berry</h1>
+<p>Some crashes that looked like Berry problems were defects lower in the platform.</p>
+<p>While debugging the proof of concept in March, I noticed that <code>realloc</code> on my BK7231T device sometimes returned memory whose old contents had been overwritten.
+It was a known problem.
+I extended OpenBeken&rsquo;s allocator test so that it resizes allocations over and over and checks that their contents survive (<a href="https://github.com/openshwprojects/OpenBK7231T_App/pull/1563">PR #1563</a>).
+In May the same test failed on a BK7231N, and I added a workaround on the Berry side (<a href="https://github.com/openshwprojects/OpenBK7231T_App/pull/1649">PR #1649</a>).
+I suspect it was behind the crashes I had been getting when importing big modules.</p>
+<p>I fixed the Berry tests on Linux, where they were segfaulting because pointers were being cast to <code>int</code>, and made closure calls accept any number of arguments (<a href="https://github.com/openshwprojects/OpenBK7231T_App/pull/1640">PR #1640</a>).
+Then I made it possible to run the Linux tests under AddressSanitizer (<a href="https://github.com/openshwprojects/OpenBK7231T_App/pull/1651">PR #1651</a>).</p>
+<p>The sanitizer immediately justified its presence.
+It found an out-of-bounds read where a TuyaMCU channel mapping of <code>-999</code> was used to index the channel-type array (<a href="https://github.com/openshwprojects/OpenBK7231T_App/pull/1652">PR #1652</a>).
+The same day I fixed a memory leak in the HTTP functions (<a href="https://github.com/openshwprojects/OpenBK7231T_App/pull/1653">PR #1653</a>).
+UndefinedBehaviorSanitizer followed (<a href="https://github.com/openshwprojects/OpenBK7231T_App/pull/1664">PR #1664</a>).
+What it reports are shifts into the sign bit in the code that handles flags.</p>
+<p>A socket automation motivated an embedded-language experiment.
+The language exercised memory allocation and task stacks in new ways.
+Making those failures reproducible improved the host project&rsquo;s tests.
+The improved tests found unrelated bugs.</p>
+<h1 id="local-means-maintainable">Local means maintainable</h1>
+<p>My original problem was not that the Tuya socket failed to work.
+It worked exactly as sold.
+I could even control it locally after using the cloud API to obtain its key.</p>
+<p>The problem was the ownership model around that success.
+API access expired.
+Local control depended on retaining cloud-issued secrets.
+The socket was meant to become part of my computer&rsquo;s reliability, and I did not want its future tied to a trial subscription.</p>
+<p>Flashing OpenBeken solved that immediate problem.
+It also changed my relationship with the devices.
+A sealed product became a board I could inspect, back up, reflash, debug and improve.
+That experience later made alternative-firmware support a buying criterion for <a href="http://niteria.github.io/posts/thingino-on-tp-link-tapo-c210-v3/">a Tapo C210 camera</a>.
+When something did not work, I could trace it from a physical UART waveform through an RTOS task and into a Linux sanitizer run.
+When the fix was generally useful, I could send it upstream.</p>
+<p>The journey ended much further from Tuya&rsquo;s API than I expected.
+The monitors had a dependable power switch.
+The Kindle had a two-button remote.
+OpenBeken had Berry, stronger allocator tests, sanitizer builds and several fixes those tests exposed.</p>
+<p>All I had wanted was to turn a socket on and off.</p>
+    </article>
+
+    
+
+
+    <ul class="pager article-pager">
+      <li class="pager-newer">
+          <a href="/posts/thingino-on-tp-link-tapo-c210-v3/" data-toggle="tooltip" data-placement="top" title="From a Tapo C210 to a Fully Working Thingino Camera">&lt; Newer</a>
+      </li>
+      <li class="pager-older">
+        <a href="/posts/a-keyboard-for-before-the-operating-system-boots/" data-toggle="tooltip" data-placement="top" title="A Keyboard for Before the Operating System Boots">Older &gt;</a>
+      </li>
+    </ul>
+  </div>
+
+
+<div class="site-footer">
+  <div class="copyright">&copy; Copyright 2019 Bartosz Nitka</div>
+  <ul class="site-footer-items">
+    <li class="site-footer-item-about"><a href="/about/" title="About">About</a></li>
+  </ul>
+  <div class="powerdby">
+    Powered by <a href="https://gohugo.io/">Hugo</a> and <a href="https://github.com/taikii/whiteplain">Whiteplain</a>
+  </div>
+</div>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-P5EZCXRPMM"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-P5EZCXRPMM');
+        }
+      </script>
+
+</body>
+</html>

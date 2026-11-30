@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Apple-Silicon on Bartosz Nitka</title>
+    <link>http://niteria.github.io/tags/apple-silicon/</link>
+    <description>Recent content in Apple-Silicon on Bartosz Nitka</description>
+    <generator>Hugo</generator>
+    <language>en</language>
+    <managingEditor>niteria@gmail.com (Bartosz Nitka)</managingEditor>
+    <webMaster>niteria@gmail.com (Bartosz Nitka)</webMaster>
+    <copyright>&amp;copy; Copyright 2019 Bartosz Nitka</copyright>
+    <lastBuildDate>Mon, 30 Nov 2026 20:01:00 +0100</lastBuildDate>
+    <atom:link href="http://niteria.github.io/tags/apple-silicon/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>How I Ended Up Adding Deep Sleep to the M4 MacBook Air</title>
+      <link>http://niteria.github.io/posts/how-i-ended-up-adding-deep-sleep-to-the-m4-macbook-air/</link>
+      <pubDate>Mon, 30 Nov 2026 20:01:00 +0100</pubDate><author>niteria@gmail.com (Bartosz Nitka)</author>
+      <guid>http://niteria.github.io/posts/how-i-ended-up-adding-deep-sleep-to-the-m4-macbook-air/</guid>
+      <description>&lt;aside class=&#34;clanker-note&#34; style=&#34;border-left: 3px solid #999; padding: 0.4em 0.9em; margin: 1em 0; font-size: 0.92em; color: #555;&#34;&gt;&#xA;  &lt;p style=&#34;margin: 0;&#34;&gt;&lt;strong&gt;How this post was written:&lt;/strong&gt;&#xA;  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See &lt;a href=&#34;http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/&#34;&gt;my series on working with clankers&lt;/a&gt;.&lt;/p&gt;&#xA;&lt;/aside&gt;&#xA;&#xA;&lt;p&gt;In April I bought a MacBook Neo as a fun project.&#xA;In November a patch series of mine taught the M4 MacBook Air to sleep properly under Linux.&lt;/p&gt;&#xA;&lt;p&gt;This is how one led to the other.&lt;/p&gt;</description>
+    </item>
+  </channel>
+</rss>
