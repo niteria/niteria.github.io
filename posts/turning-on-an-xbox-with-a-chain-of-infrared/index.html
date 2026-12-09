@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+  <title>Turning On an Xbox With a Chain of Infrared - Bartosz Nitka</title>
+  <meta property="og:title" content="Turning On an Xbox With a Chain of Infrared - Bartosz Nitka" />
+  <meta name="twitter:title" content="Turning On an Xbox With a Chain of Infrared - Bartosz Nitka" />
+  <meta name="description" content="
+  How this post was written:
+  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See my series on working with clankers.
+
+
+My television came from the United States.
+I live in a country with 230 V mains.
+This meant that turning on the television began with turning on a 230-to-110 V transformer.
+By the time I had made the whole media setup convenient, one button involved a smart plug, two infrared receivers, two infrared transmitters and an Xbox.">
+  <meta property="og:description" content="
+  How this post was written:
+  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See my series on working with clankers.
+
+
+My television came from the United States.
+I live in a country with 230 V mains.
+This meant that turning on the television began with turning on a 230-to-110 V transformer.
+By the time I had made the whole media setup convenient, one button involved a smart plug, two infrared receivers, two infrared transmitters and an Xbox.">
+  <meta name="twitter:description" content="
+  How this post was written:
+  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it …">
+  <meta name="author" content="Bartosz Nitka"/>
+  <meta property="og:site_name" content="Bartosz Nitka" />
+  <meta property="og:url" content="http://niteria.github.io/posts/turning-on-an-xbox-with-a-chain-of-infrared/" />
+  <meta property="og:type" content="article" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="generator" content="Hugo 0.158.0">
+  <link rel="stylesheet" href="/css/style.css" media="all" />
+
+  <link rel="stylesheet" href="/css/syntax.css" media="all" />
+  <link rel="stylesheet" href="/css/custom.css" media="all" />
+
+  <script src="/js/script.js"></script>
+  <script src="/js/custom.js"></script>
+  <script defer src="/fontawesome/all.min.js"></script>
+</head>
+
+<body>
+
+<header class="site-header">
+  <nav class="site-navi">
+    <h1 class="site-title"><a href="/">Bartosz Nitka</a></h1>
+    <ul class="site-navi-items">
+      <li class="site-navi-item-archives"><a href="/archives/" title="Archives">Archives</a></li>
+      <li class="site-navi-item-about"><a href="/about/" title="About">About</a></li>
+    </ul>
+  </nav>
+</header>
+<hr class="site-header-bottom">
+
+  <div class="main" role="main">
+    <article class="article">
+      
+      
+      <h1 class="article-title">Turning On an Xbox With a Chain of Infrared</h1>
+      
+      <hr class="article-title-bottom">
+      <ul class="article-meta">
+        <li class="article-meta-date"><time>July 26, 2026</time></li>
+        <li class="article-meta-tags">
+          <a href="/tags/electronics/">
+            <i class="fa-solid fa-tag"></i>
+            electronics
+          </a>&nbsp;
+        </li>
+        <li class="article-meta-tags">
+          <a href="/tags/openbeken/">
+            <i class="fa-solid fa-tag"></i>
+            openbeken
+          </a>&nbsp;
+        </li>
+        <li class="article-meta-tags">
+          <a href="/tags/home-automation/">
+            <i class="fa-solid fa-tag"></i>
+            home-automation
+          </a>&nbsp;
+        </li>
+      </ul>
+      
+<aside class="toc">
+  <nav id="TableOfContents"></nav>
+</aside>
+      <aside class="clanker-note" style="border-left: 3px solid #999; padding: 0.4em 0.9em; margin: 1em 0; font-size: 0.92em; color: #555;">
+  <p style="margin: 0;"><strong>How this post was written:</strong>
+  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See <a href="http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/">my series on working with clankers</a>.</p>
+</aside>
+
+<p>My television came from the United States.
+I live in a country with 230 V mains.</p>
+<p>This meant that turning on the television began with turning on a 230-to-110 V transformer.
+By the time I had made the whole media setup convenient, one button involved a smart plug, two infrared receivers, two infrared transmitters and an Xbox.</p>
+<h1 id="the-easy-xbox-solution">The easy Xbox solution</h1>
+<p>In March 2020 I powered on the Xbox over the local network.
+<a href="https://github.com/Schamper/xbox-remote-power"><code>xbox-remote-power</code></a> sent the wake packet, retried and confirmed success with a ping.</p>
+<p>I wrapped <a href="https://github.com/arcreative/xbox-on"><code>xbox-on</code></a> in <a href="https://github.com/niteria/node-red-contrib-xbox-on">node-red-contrib-xbox-on</a>, a small Node-RED node which accepted the console address and Xbox Live device ID, then called <code>powerOn()</code> with configurable retries.</p>
+<p>That worked.
+It was also only one link in the eventual living-room problem.</p>
+<p>The Xbox was the media center.
+The Panasonic television needed its transformer energized before it could wake, and <a href="http://niteria.github.io/posts/reverse-engineering-the-logitech-z906-remote/">a Logitech Z906</a> handled audio.
+I wanted one physical remote action rather than a small distributed-systems exercise every time I watched something.</p>
+<h1 id="infrared-in-both-directions">Infrared in both directions</h1>
+<p>In October 2024 I switched to infrared.
+The Xbox One accepts commands from its media remote over IR, and using <a href="https://github.com/Arduino-IRremote/Arduino-IRremote">Arduino-IRremote</a>, an Arduino Nano could send its power command in <code>loop()</code> after configuring <code>SLEEP_MODE_PWR_DOWN</code> in <code>setup()</code>:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-cpp" data-lang="cpp"><span style="display:flex;"><span>IrSender.sendOnkyo(<span style="color:#ae81ff">0xD880</span>, <span style="color:#ae81ff">0xD02F</span>, <span style="color:#ae81ff">1</span>);
+</span></span><span style="display:flex;"><span>sleep_mode();
+</span></span></code></pre></div><p>The short program booted, transmitted one power command and put the AVR into power-down sleep.
+It was a one-shot appliance: apply power, wake the Xbox, become inert.</p>
+<p>The Xbox could then send infrared in the other direction.
+Its Device Control settings knew about the Panasonic TV (remote code <code>T1480</code>) and the Logitech audio receiver (<code>M3561</code>).
+I configured it to send toggle commands to both when the Xbox turned on or off.</p>
+<figure><img src="/static/xbox/xbox-device-control.jpg"
+    alt="Xbox One Device Control settings showing TV remote code T1480 and Logitech audio receiver remote code M3561." width="360">
+</figure>
+
+<p>So the Xbox was both an IR-controlled device and the IR controller for the rest of the media stack.</p>
+<h1 id="the-transformer-switch">The transformer switch</h1>
+<p>The television&rsquo;s 230-to-110 V transformer was connected through a metering smart plug.
+If you copy this, check that the plug is rated for the transformer&rsquo;s switch-on surge, not just its running load.
+At first I controlled Tuya plugs with cloud-derived local keys and TinyTuya.
+Later I <a href="http://niteria.github.io/posts/from-tuya-cloud-to-berry-on-openbeken/">flashed the plug with OpenBeken</a>, giving it a local HTTP interface under my control.</p>
+<p>In February 2025 I also converted a Tuya <code>S18</code> universal IR remote based on a CB3S/BK7231N module.
+Its IR receiver worked with the inexpensive Xbox media remote I had bought from AliExpress.</p>
+<figure><img src="/static/xbox/s18-ir-blaster.jpg"
+    alt="The compact black S18 Tuya universal IR blaster puck with its USB power cable." width="440">
+</figure>
+
+<p>Rather than overload the remote&rsquo;s power button, I chose an otherwise unused button next to fast-forward.
+<a href="https://github.com/openshwprojects/OpenBK7231T_App">OpenBeken</a> saw it as an NEC-family frame with address <code>0xD880</code> and command <code>0xFF</code>.
+The device&rsquo;s startup script attached that frame to a local request which toggled the smart plug:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>startDriver IR
+</span></span><span style="display:flex;"><span>IREnable RXTX 1
+</span></span><span style="display:flex;"><span>addEventHandler3 IR_NEC 0xD880 0xFF 0 sendGet http://POWER_PLUG/index?tgl=0
+</span></span></code></pre></div><p>The whole chain looked like this:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>AliExpress Xbox remote
+</span></span><span style="display:flex;"><span>        |
+</span></span><span style="display:flex;"><span>        | unused IR button
+</span></span><span style="display:flex;"><span>        v
+</span></span><span style="display:flex;"><span>OpenBeken IR receiver
+</span></span><span style="display:flex;"><span>        |
+</span></span><span style="display:flex;"><span>        | local HTTP
+</span></span><span style="display:flex;"><span>        v
+</span></span><span style="display:flex;"><span>OpenBeken smart plug
+</span></span><span style="display:flex;"><span>        |
+</span></span><span style="display:flex;"><span>        v
+</span></span><span style="display:flex;"><span>230-to-110 V transformer
+</span></span><span style="display:flex;"><span>        |
+</span></span><span style="display:flex;"><span>        +-- 110 V output --&gt; US Panasonic TV
+</span></span><span style="display:flex;"><span>        |
+</span></span><span style="display:flex;"><span>        +-- 220 V output + USB charger --&gt; one-shot Nano IR sender --&gt; Xbox power
+</span></span><span style="display:flex;"><span>                                                                          |
+</span></span><span style="display:flex;"><span>                                                                          +-- IR toggle --&gt; TV
+</span></span><span style="display:flex;"><span>                                                                          +-- IR toggle --&gt; Logitech Z906
+</span></span></code></pre></div><p>The Nano ran from a USB charger on the transformer&rsquo;s spare 220 V outlet, so switching the smart plug brought up the TV and fired the one-shot Xbox power command together.</p>
+<h1 id="a-held-button-is-not-one-button-press">A held button is not one button press</h1>
+<p>The setup found an OpenBeken IR bug.</p>
+<p>NEC remotes send an ordinary frame followed by repeat frames while a button is held.
+OpenBeken&rsquo;s own IR log printed <code>IR_NEC 0xD880 0xFF 0</code> for the initial press and <code>IR_NEC 0xD880 0xFF 1</code> for repeats, so I registered a three-argument event handler expecting it to match only when the repeat argument was zero.</p>
+<p>OpenBeken still ran the handler for repeat frames.
+The IR driver (<code>drv_ir.cpp</code>) always called <code>EventHandlers_FireEvent2</code>, and the event machinery allowed that two-argument event to match a three-argument registration without checking the missing repeat value.</p>
+<p>For a command named &ldquo;toggle&rdquo;, this matters.
+One long press can become on, then off, then on again.</p>
+<p>I reported it as <a href="https://github.com/openshwprojects/OpenBK7231T_App/issues/1541">issue #1541</a>, which is still open.
+Debouncing the local script would have hidden the symptom, but the event arity belongs fixed upstream.</p>
+<h1 id="knowing-when-the-tv-is-off">Knowing when the TV is off</h1>
+<p>The smart plug also measured power.
+That suggested a final automation: when the TV dropped below 20 W for long enough, cut power to the transformer rather than leave the conversion chain idling.</p>
+<p><code>addChangeHandler Power &lt; 20</code> never fired, even though <code>Power &gt; 20</code> worked.
+I drafted timer-based alternatives which polled <code>$power</code>, started a delayed shutdown below the threshold and cancelled it if consumption rose again.</p>
+<p>After I reported <a href="https://github.com/openshwprojects/OpenBK7231T_App/issues/1543">issue #1543</a>, another contributor, <code>xjikka</code>, found the real cause: power-change events were only checked when MQTT was enabled, and I had MQTT disabled.
+<code>xjikka</code> fixed it in <a href="https://github.com/openshwprojects/OpenBK7231T_App/pull/1578">PR #1578</a>, which I tested on the real outlet.</p>
+<h1 id="a-rube-goldberg-power-button">A Rube Goldberg power button</h1>
+<p>There were simpler-looking alternatives.
+The Xbox could wake over Ethernet.
+The television had its own remote.
+The transformer could remain powered.
+The Tuya application could toggle the plug.</p>
+<p>None of those was the same as picking up one familiar remote in the dark and pressing one button.</p>
+<p>The final path was objectively elaborate.
+An IR command caused a local HTTP request which energized a voltage transformer and a tiny computer, which sent another IR command to a game console, which sent more IR commands to the television and speakers.</p>
+<p>But every stage was local, observable and replaceable, and using it took one button.</p>
+    </article>
+
+    
+
+
+    <ul class="pager article-pager">
+      <li class="pager-newer">
+          <a href="/posts/treating-cad-models-as-software/" data-toggle="tooltip" data-placement="top" title="Treating CAD Models as Software">&lt; Newer</a>
+      </li>
+      <li class="pager-older">
+        <a href="/posts/building-a-kindle-page-turner-twice/" data-toggle="tooltip" data-placement="top" title="Building a Kindle Page Turner Twice">Older &gt;</a>
+      </li>
+    </ul>
+  </div>
+
+
+<div class="site-footer">
+  <div class="copyright">&copy; Copyright 2019 Bartosz Nitka</div>
+  <ul class="site-footer-items">
+    <li class="site-footer-item-about"><a href="/about/" title="About">About</a></li>
+  </ul>
+  <div class="powerdby">
+    Powered by <a href="https://gohugo.io/">Hugo</a> and <a href="https://github.com/taikii/whiteplain">Whiteplain</a>
+  </div>
+</div>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-P5EZCXRPMM"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-P5EZCXRPMM');
+        }
+      </script>
+
+</body>
+</html>

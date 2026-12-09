@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+  <title>Treating CAD Models as Software - Bartosz Nitka</title>
+  <meta property="og:title" content="Treating CAD Models as Software - Bartosz Nitka" />
+  <meta name="twitter:title" content="Treating CAD Models as Software - Bartosz Nitka" />
+  <meta name="description" content="
+  How this post was written:
+  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See my series on working with clankers.
+
+
+For years, a CAD model was a document I opened in a CAD application.
+Now my models live in a Python repository with a Nix environment, tests, exact geometry baselines, parameter perturbation checks, generated STEP files and a browser gallery.
+The path there went through Fusion 360, FreeCAD, OpenSCAD, CadQuery and build123d.
+The important change was not which user interface I preferred.
+It was deciding that a mechanical design should behave like software.">
+  <meta property="og:description" content="
+  How this post was written:
+  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See my series on working with clankers.
+
+
+For years, a CAD model was a document I opened in a CAD application.
+Now my models live in a Python repository with a Nix environment, tests, exact geometry baselines, parameter perturbation checks, generated STEP files and a browser gallery.
+The path there went through Fusion 360, FreeCAD, OpenSCAD, CadQuery and build123d.
+The important change was not which user interface I preferred.
+It was deciding that a mechanical design should behave like software.">
+  <meta name="twitter:description" content="
+  How this post was written:
+  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it …">
+  <meta name="author" content="Bartosz Nitka"/>
+  <meta property="og:site_name" content="Bartosz Nitka" />
+  <meta property="og:url" content="http://niteria.github.io/posts/treating-cad-models-as-software/" />
+  <meta property="og:type" content="article" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="generator" content="Hugo 0.158.0">
+  <link rel="stylesheet" href="/css/style.css" media="all" />
+
+  <link rel="stylesheet" href="/css/syntax.css" media="all" />
+  <link rel="stylesheet" href="/css/custom.css" media="all" />
+
+  <script src="/js/script.js"></script>
+  <script src="/js/custom.js"></script>
+  <script defer src="/fontawesome/all.min.js"></script>
+</head>
+
+<body>
+
+<header class="site-header">
+  <nav class="site-navi">
+    <h1 class="site-title"><a href="/">Bartosz Nitka</a></h1>
+    <ul class="site-navi-items">
+      <li class="site-navi-item-archives"><a href="/archives/" title="Archives">Archives</a></li>
+      <li class="site-navi-item-about"><a href="/about/" title="About">About</a></li>
+    </ul>
+  </nav>
+</header>
+<hr class="site-header-bottom">
+
+  <div class="main" role="main">
+    <article class="article">
+      
+      
+      <h1 class="article-title">Treating CAD Models as Software</h1>
+      
+      <hr class="article-title-bottom">
+      <ul class="article-meta">
+        <li class="article-meta-date"><time>July 27, 2026</time></li>
+        <li class="article-meta-tags">
+          <a href="/tags/cad/">
+            <i class="fa-solid fa-tag"></i>
+            cad
+          </a>&nbsp;
+        </li>
+        <li class="article-meta-tags">
+          <a href="/tags/build123d/">
+            <i class="fa-solid fa-tag"></i>
+            build123d
+          </a>&nbsp;
+        </li>
+        <li class="article-meta-tags">
+          <a href="/tags/nix/">
+            <i class="fa-solid fa-tag"></i>
+            nix
+          </a>&nbsp;
+        </li>
+      </ul>
+      
+<aside class="toc">
+  <nav id="TableOfContents"></nav>
+</aside>
+      <aside class="clanker-note" style="border-left: 3px solid #999; padding: 0.4em 0.9em; margin: 1em 0; font-size: 0.92em; color: #555;">
+  <p style="margin: 0;"><strong>How this post was written:</strong>
+  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See <a href="http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/">my series on working with clankers</a>.</p>
+</aside>
+
+<p>For years, a CAD model was a document I opened in a CAD application.</p>
+<p>Now my models live in a Python repository with a Nix environment, tests, exact geometry baselines, parameter perturbation checks, generated STEP files and a browser gallery.</p>
+<p>The path there went through Fusion 360, FreeCAD, OpenSCAD, CadQuery and build123d.
+The important change was not which user interface I preferred.
+It was deciding that a mechanical design should behave like software.</p>
+<h1 id="fusion-360-useful-objects">Fusion 360: useful objects</h1>
+<p>I started with Fusion 360 and made practical parts.</p>
+<p>There was a lid for a cold-brew dripper, a shower shelf, soft vise jaws, a whetstone holder, a ceramic knife handle, measurement blocks, a PVC-pipe separator, a kite-pump cap and a battery holder.</p>
+<p>Fusion made it straightforward to turn a measurement and a sketch into a printable solid.
+It taught me the ordinary loop of personal CAD:</p>
+<ol>
+<li>Measure the real object.</li>
+<li>Model the missing interface.</li>
+<li>Print it.</li>
+<li>Discover which measurement did not include clearance.</li>
+<li>Change the model and print it again.</li>
+</ol>
+<p>The weakness became more visible after I moved my working environment to Linux.
+In 2024 I was still trying to make Autodesk Identity Manager run through Bottles so that I could launch the program containing my own models.</p>
+<p>The application file was editable, but only inside a fairly specific proprietary world.</p>
+<h1 id="freecad-owning-the-document">FreeCAD: owning the document</h1>
+<p><a href="https://www.freecad.org/">FreeCAD</a> became the Linux-native alternative.
+I used it for a concentrated run of models: tools, mounts, a magnetic pen, a bike-pedal tool, beach-trolley parts, clips and <a href="http://niteria.github.io/posts/building-a-kindle-page-turner-twice/">the first Kindle page-turning remote</a>.</p>
+<p>It was capable enough to make the Kindle enclosure genuinely interesting.
+I revolved an ellipse-and-circle profile into a laser-pointer-like body, split it into printable shells and subtracted pockets for an ESP8266, buttons and a power bank.</p>
+<p>FreeCAD also made me think about document fragility.
+Its topological naming problem was famous: change an early feature and later operations could discover that &ldquo;Face3&rdquo; was no longer the face they had been built against.
+I followed development builds and the work intended to resolve that class of problem.</p>
+<p>I did not stop using FreeCAD because it was useless.
+I stopped wanting the CAD document to be the only authoritative explanation of how a model was constructed.</p>
+<h1 id="openscad-the-model-becomes-source">OpenSCAD: the model becomes source</h1>
+<p><a href="https://openscad.org/">OpenSCAD</a> made a different trade.
+The model was text.
+Parameters were explicit.
+Git could show what changed.
+Generating a family of heat-insert test holes was a loop rather than a row of manually copied features.</p>
+<p>I built a kitchen-sink ramp using BOSL2 paths, projections, tangent-circle construction and sweeps.
+I explored editor integration, Haskell CAD DSLs, ImplicitCAD, SolidPython and libraries dedicated to rounding things.</p>
+<p>That last category points at the problem.
+OpenSCAD&rsquo;s older geometry model made fillets and some ordinary mechanical finishing unexpectedly difficult.
+I could express the design as code, but I was spending too much design effort negotiating with constructive solid geometry.</p>
+<h1 id="cadquery-and-build123d">CadQuery and build123d</h1>
+<p><a href="https://github.com/CadQuery/cadquery">CadQuery</a> showed what code-first CAD on Open Cascade could look like.
+It had a useful corpus of examples, electronics models, constraints and reusable mechanical ideas.
+Its editor and environment were awkward in my Nix setup, but its models remained valuable prior art.</p>
+<p><a href="https://github.com/gumyr/build123d">build123d</a> provided the Python interface I preferred while retaining the richer B-rep geometry and interoperability of that ecosystem.</p>
+<p>The first obstacle was not modeling.
+It was assembling a repeatable environment containing compatible versions of build123d, Open Cascade bindings, <a href="https://github.com/yeicor-3d/yet-another-cad-viewer">Yet Another CAD Viewer (YACV)</a> and optional helper libraries.
+One Gridfinity setup (<a href="https://github.com/eraserhd/gridfinity-ezcal">gridfinity-ezcal</a>) &ldquo;sort of worked&rdquo; while build123d, NumPy, <code>build123d_draft</code> and the viewer all wanted different things.</p>
+<p>I extracted that work into <a href="https://github.com/niteria/nix-build123d">nix-build123d</a> in July 2025, and in April 2026 rebuilt it on <code>pyproject-nix</code>/<code>uv2nix</code> around build123d 0.10.0.
+A model could now begin with <code>nix develop</code> rather than an archaeology session in a Python environment.</p>
+<h1 id="the-models-repository">The models repository</h1>
+<p>In April 2026 I created a private <code>models</code> repository on top of <code>nix-build123d</code>.</p>
+<p>At first it was a Nix flake and one sample model.
+Within a day it had become a framework:</p>
+<ul>
+<li>a registry of model builders and metadata;</li>
+<li>generated STEP downloads and GLB browser previews;</li>
+<li>a searchable static gallery;</li>
+<li>hot reload for interactive work;</li>
+<li>formatting and compilation checks;</li>
+<li>tracked golden STEP geometry;</li>
+<li>Nix builds for the complete output.</li>
+</ul>
+<p>Then I moved old work into it.
+Parts which had existed as scattered Fusion, FreeCAD, OpenSCAD or temporary Python projects became build123d modules using one current toolchain.</p>
+<p>The repository now contains workshop organizers, household repairs, kitchen parts, mounts, calibration pieces and parameterized families.
+The individual objects are still small and practical.
+The difference is that they now share infrastructure.</p>
+<p><img src="/static/cad/models-gallery.png" alt="Static browser gallery generated from the build123d models repository, filtered to the Shop category with interactive 3D previews and GLB/STEP download buttons"></p>
+<h1 id="clankers-can-see-the-shape">Clankers can see the shape</h1>
+<p>This migration also taught me something unexpected about clankers: they are surprisingly decent at geometry.</p>
+<p>An STL is a bad source format.
+It contains triangles describing the outside surface, not the sketches, dimensions, constraints, fillets or sequence of operations which produced that surface.
+By the time a model has become an STL, most of its design intent has been erased.</p>
+<p>Even so, a clanker can often inspect the mesh and recover a useful constructive explanation.
+It can recognize repeated radii, symmetry, planar extrusions, cylinders, holes, wall thicknesses and likely boolean operations.
+It can measure the surviving geometry, propose parameters and rebuild the object as editable build123d code.</p>
+<p>That is not the same as recovering the original model.
+Many feature histories can produce the same boundary, and a triangle mesh does not reveal which dimensions were meant to vary.
+The result is a reverse-engineered model: a new explanation which reproduces the old shape closely enough to become maintainable.</p>
+<p>The clanker is particularly useful in the tedious middle of that process.
+It can compare extents and sections, adjust inferred primitives, render another candidate and keep narrowing the geometric difference.
+I can concentrate on the decisions the mesh cannot answer: which dimensions express an interface, which coincidences are accidental and how the model should behave when a parameter changes.</p>
+<p>This is another reason the repository infrastructure matters.
+Clanker-generated reconstruction is a hypothesis.
+Reference geometry, boolean comparisons, ordinary tests and eventually a physical print are how I check it.</p>
+<h1 id="testing-shape">Testing shape</h1>
+<p>Software tests usually compare values.
+A CAD regression test needs to compare solids.</p>
+<p>The golden check imports a tracked STEP baseline and computes boolean differences in both directions:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>current - golden
+</span></span><span style="display:flex;"><span>golden - current
+</span></span></code></pre></div><p>If either difference has a volume above <code>1e-6</code>, the check fails and tells me the geometry changed.
+That lets me refactor model code while verifying that I did not accidentally alter the printable result.</p>
+<p>Exact golden geometry is not enough for a parameterized model.
+One set of defaults can work while nearby dimensions make Open Cascade fail, consume enormous memory or produce an invalid solid.</p>
+<p>The perturbation harness discovers numeric parameters and dataclass fields, changes them deterministically and builds each case in a resource-bounded subprocess.
+It accepts explicit validation failures for contradictory dimensions, but catches crashes, invalid geometry and pathological builds.</p>
+<p>It is a kind of fuzzing for a mechanical design.</p>
+<h1 id="physical-tests-still-win">Physical tests still win</h1>
+<p>The repository does not pretend that passing software checks proves a part will fit.</p>
+<p>The <a href="http://niteria.github.io/posts/repairing-and-reverse-engineering-a-g3061-hot-plate/">G3061 hot-plate screen mount</a> is a good example.
+Its history includes imported reference geometry, an OLED test mount, dimensions adjusted after a successful print, a low-material fit-test builder, several stand designs and an explicitly abandoned direction.</p>
+<p>A fit-test model is often more useful than a perfect render of the entire object.
+It isolates the uncertain interface, prints quickly and tells me what to change in the next revision.</p>
+<p>The software infrastructure makes those experiments reproducible.
+It does not replace calipers, plastic shrinkage, screw tolerances or trying the part on the real machine.</p>
+<h1 id="reusing-intent">Reusing intent</h1>
+<p>Once models were ordinary Python modules, repeated mechanical ideas became visible.</p>
+<p>Heat-insert dimensions, countersunk holes, imported assets, clearances and fastener assumptions moved into shared code.
+The <a href="http://niteria.github.io/posts/from-a-broken-keycap-to-a-trackball-split-keyboard/">split-keyboard cases</a> put many of those repeated mechanical details into one assembly.
+A CadQuery print-in-place hinge could be adapted into reusable build123d infrastructure rather than copied as one finished object.
+An OpenSCAD shopping-cart coin could retain its original profile points while gaining typed parameters and generated variants.</p>
+<p>The next experiment goes one level higher.
+My <code>feature/cad-vocabulary-lab</code> branch describes named interfaces, hard constraints, delegated decisions and executable acceptance checks before binding them to build123d geometry.
+A Geneva mechanism checks collisions across thirteen poses and exposes its named moving bodies to the gallery animation.</p>
+<p>After making the geometry testable, the question became whether some of the design intent could be testable too.</p>
+<h1 id="a-cad-file-is-no-longer-the-product">A CAD file is no longer the product</h1>
+<p>Fusion 360, FreeCAD, OpenSCAD, CadQuery and build123d are not rungs in a universal ranking.
+Each changed what I expected from the next tool.</p>
+<p>Fusion made useful objects accessible.
+FreeCAD made an open Linux-native workflow plausible.
+OpenSCAD made source control and parameterization feel natural.
+CadQuery provided a rich body of Python/OCC examples.
+build123d gave me the modeling vocabulary I wanted.</p>
+<p>The repository completed the change.</p>
+<p>The source model, environment, tests, reference assets, gallery metadata and generated artifacts now form one project.
+STEP and STL files are build outputs.
+The design history is Git history.
+Geometry changes can fail the local Nix checks.
+New parameter ranges can be exercised before they kill an interactive session or waste a print.</p>
+<p>I still make the same sort of object I made in Fusion: a clip, a lid, a spacer, a mount, a wedge.</p>
+<p>I no longer treat it as a document.</p>
+    </article>
+
+    
+
+
+    <ul class="pager article-pager">
+      <li class="pager-newer">
+          <a href="/posts/repairing-and-reverse-engineering-a-g3061-hot-plate/" data-toggle="tooltip" data-placement="top" title="Repairing and Reverse Engineering a G3061 Hot Plate">&lt; Newer</a>
+      </li>
+      <li class="pager-older">
+        <a href="/posts/turning-on-an-xbox-with-a-chain-of-infrared/" data-toggle="tooltip" data-placement="top" title="Turning On an Xbox With a Chain of Infrared">Older &gt;</a>
+      </li>
+    </ul>
+  </div>
+
+
+<div class="site-footer">
+  <div class="copyright">&copy; Copyright 2019 Bartosz Nitka</div>
+  <ul class="site-footer-items">
+    <li class="site-footer-item-about"><a href="/about/" title="About">About</a></li>
+  </ul>
+  <div class="powerdby">
+    Powered by <a href="https://gohugo.io/">Hugo</a> and <a href="https://github.com/taikii/whiteplain">Whiteplain</a>
+  </div>
+</div>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-P5EZCXRPMM"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-P5EZCXRPMM');
+        }
+      </script>
+
+</body>
+</html>

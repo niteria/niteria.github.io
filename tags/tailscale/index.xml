@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Tailscale on Bartosz Nitka</title>
+    <link>http://niteria.github.io/tags/tailscale/</link>
+    <description>Recent content in Tailscale on Bartosz Nitka</description>
+    <generator>Hugo</generator>
+    <language>en</language>
+    <managingEditor>niteria@gmail.com (Bartosz Nitka)</managingEditor>
+    <webMaster>niteria@gmail.com (Bartosz Nitka)</webMaster>
+    <copyright>&amp;copy; Copyright 2019 Bartosz Nitka</copyright>
+    <lastBuildDate>Sun, 22 Nov 2026 04:13:49 +0100</lastBuildDate>
+    <atom:link href="http://niteria.github.io/tags/tailscale/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>From Nix Shells to a Private Home Cloud</title>
+      <link>http://niteria.github.io/posts/from-nix-shells-to-a-private-home-cloud/</link>
+      <pubDate>Sun, 22 Nov 2026 04:13:49 +0100</pubDate><author>niteria@gmail.com (Bartosz Nitka)</author>
+      <guid>http://niteria.github.io/posts/from-nix-shells-to-a-private-home-cloud/</guid>
+      <description>&lt;aside class=&#34;clanker-note&#34; style=&#34;border-left: 3px solid #999; padding: 0.4em 0.9em; margin: 1em 0; font-size: 0.92em; color: #555;&#34;&gt;&#xA;  &lt;p style=&#34;margin: 0;&#34;&gt;&lt;strong&gt;How this post was written:&lt;/strong&gt;&#xA;  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See &lt;a href=&#34;http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/&#34;&gt;my series on working with clankers&lt;/a&gt;.&lt;/p&gt;&#xA;&lt;/aside&gt;&#xA;&#xA;&lt;p&gt;I started using Nix because Haskell development environments were difficult to reproduce.&lt;/p&gt;&#xA;&lt;p&gt;Seven years later, one flake describes my desktops, laptops, server, Steam Deck, Raspberry Pis, virtual machines, user environment and Darwin machine.&#xA;An OpenWrt router and Tailscale extend the same private DNS namespace to me wherever I am.&lt;/p&gt;&#xA;&lt;p&gt;The result is not a public cloud.&#xA;It is my home network following me around.&lt;/p&gt;</description>
+    </item>
+  </channel>
+</rss>

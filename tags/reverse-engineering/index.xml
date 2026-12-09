@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Reverse-Engineering on Bartosz Nitka</title>
+    <link>http://niteria.github.io/tags/reverse-engineering/</link>
+    <description>Recent content in Reverse-Engineering on Bartosz Nitka</description>
+    <generator>Hugo</generator>
+    <language>en</language>
+    <managingEditor>niteria@gmail.com (Bartosz Nitka)</managingEditor>
+    <webMaster>niteria@gmail.com (Bartosz Nitka)</webMaster>
+    <copyright>&amp;copy; Copyright 2019 Bartosz Nitka</copyright>
+    <lastBuildDate>Tue, 04 Aug 2026 04:13:49 +0200</lastBuildDate>
+    <atom:link href="http://niteria.github.io/tags/reverse-engineering/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Taking Back a Niimbot Label Printer</title>
+      <link>http://niteria.github.io/posts/taking-back-a-niimbot-label-printer/</link>
+      <pubDate>Tue, 04 Aug 2026 04:13:49 +0200</pubDate><author>niteria@gmail.com (Bartosz Nitka)</author>
+      <guid>http://niteria.github.io/posts/taking-back-a-niimbot-label-printer/</guid>
+      <description>&lt;aside class=&#34;clanker-note&#34; style=&#34;border-left: 3px solid #999; padding: 0.4em 0.9em; margin: 1em 0; font-size: 0.92em; color: #555;&#34;&gt;&#xA;  &lt;p style=&#34;margin: 0;&#34;&gt;&lt;strong&gt;How this post was written:&lt;/strong&gt;&#xA;  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See &lt;a href=&#34;http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/&#34;&gt;my series on working with clankers&lt;/a&gt;.&lt;/p&gt;&#xA;&lt;/aside&gt;&#xA;&#xA;&lt;p&gt;The NIIMBOT D110_M is a nice little thermal label printer.&lt;/p&gt;&#xA;&lt;p&gt;It is also designed to inspect the roll of blank paper placed inside it and decide whether that paper is authorized.&lt;/p&gt;&#xA;&lt;p&gt;Replacing the official application with an open browser client solved only half of the problem.&#xA;The printer firmware still enforced the consumables DRM.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Installing OpenWrt on a Xiaomi AX3200</title>
+      <link>http://niteria.github.io/posts/installing-openwrt-on-a-xiaomi-ax3200/</link>
+      <pubDate>Mon, 03 Aug 2026 04:13:49 +0200</pubDate><author>niteria@gmail.com (Bartosz Nitka)</author>
+      <guid>http://niteria.github.io/posts/installing-openwrt-on-a-xiaomi-ax3200/</guid>
+      <description>&lt;aside class=&#34;clanker-note&#34; style=&#34;border-left: 3px solid #999; padding: 0.4em 0.9em; margin: 1em 0; font-size: 0.92em; color: #555;&#34;&gt;&#xA;  &lt;p style=&#34;margin: 0;&#34;&gt;&lt;strong&gt;How this post was written:&lt;/strong&gt;&#xA;  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See &lt;a href=&#34;http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/&#34;&gt;my series on working with clankers&lt;/a&gt;.&lt;/p&gt;&#xA;&lt;/aside&gt;&#xA;&#xA;&lt;p&gt;Installing OpenWrt on my Xiaomi AX3200 began with a lie.&lt;/p&gt;&#xA;&lt;p&gt;Before I could write a firmware image, I had to persuade the router that it was negotiating a mesh with another Xiaomi router.&#xA;That unlocked a special network mode, which unlocked command injection, which unlocked Telnet and SSH, which finally made replacing the operating system possible.&lt;/p&gt;&#xA;&lt;p&gt;The flash took seconds.&#xA;Getting safely to the flash command was the project.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Local Control and Filter DRM in a Xiaomi Air Purifier</title>
+      <link>http://niteria.github.io/posts/xiaomi-air-purifier-local-control-and-filter-drm/</link>
+      <pubDate>Sun, 02 Aug 2026 04:13:49 +0200</pubDate><author>niteria@gmail.com (Bartosz Nitka)</author>
+      <guid>http://niteria.github.io/posts/xiaomi-air-purifier-local-control-and-filter-drm/</guid>
+      <description>&lt;aside class=&#34;clanker-note&#34; style=&#34;border-left: 3px solid #999; padding: 0.4em 0.9em; margin: 1em 0; font-size: 0.92em; color: #555;&#34;&gt;&#xA;  &lt;p style=&#34;margin: 0;&#34;&gt;&lt;strong&gt;How this post was written:&lt;/strong&gt;&#xA;  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See &lt;a href=&#34;http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/&#34;&gt;my series on working with clankers&lt;/a&gt;.&lt;/p&gt;&#xA;&lt;/aside&gt;&#xA;&#xA;&lt;p&gt;The Xiaomi Mi Air Purifier 3H can be controlled over the local network.&lt;/p&gt;&#xA;&lt;p&gt;To obtain the secret required for that local control, I first had to log into Xiaomi&amp;rsquo;s cloud.&lt;/p&gt;&#xA;&lt;p&gt;Its replaceable air filter also contains an NFC tag which records whether Xiaomi thinks the filter should still be usable.&lt;/p&gt;&#xA;&lt;p&gt;This was another product which was physically in my home but not entirely mine in software.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>From a Tapo C210 to a Fully Working Thingino Camera</title>
+      <link>http://niteria.github.io/posts/thingino-on-tp-link-tapo-c210-v3/</link>
+      <pubDate>Fri, 31 Jul 2026 04:13:49 +0200</pubDate><author>niteria@gmail.com (Bartosz Nitka)</author>
+      <guid>http://niteria.github.io/posts/thingino-on-tp-link-tapo-c210-v3/</guid>
+      <description>&lt;aside class=&#34;clanker-note&#34; style=&#34;border-left: 3px solid #999; padding: 0.4em 0.9em; margin: 1em 0; font-size: 0.92em; color: #555;&#34;&gt;&#xA;  &lt;p style=&#34;margin: 0;&#34;&gt;&lt;strong&gt;How this post was written:&lt;/strong&gt;&#xA;  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See &lt;a href=&#34;http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/&#34;&gt;my series on working with clankers&lt;/a&gt;.&lt;/p&gt;&#xA;&lt;/aside&gt;&#xA;&#xA;&lt;p&gt;This story starts with a power socket.&lt;/p&gt;&#xA;&lt;p&gt;I had bought &lt;a href=&#34;http://niteria.github.io/posts/from-tuya-cloud-to-berry-on-openbeken/&#34;&gt;some Tuya sockets&lt;/a&gt; and discovered that controlling them programmatically with the stock firmware involved obtaining local keys through Tuya&amp;rsquo;s API.&#xA;The API access was a trial subscription which expired.&#xA;It could be extended, but that left the obvious question: for how long?&lt;/p&gt;&#xA;&lt;p&gt;I eventually flashed the sockets with &lt;a href=&#34;https://github.com/openshwprojects/OpenBK7231T_App&#34;&gt;OpenBeken&lt;/a&gt;.&#xA;It was a much better arrangement: my hardware kept working without anybody else&amp;rsquo;s server or permission.&lt;/p&gt;&#xA;&lt;p&gt;When I wanted an indoor pan-and-tilt camera, I decided to start at the other end.&#xA;Instead of buying a camera and only then finding out whether I could liberate it, I looked for one built around a chipset with alternative firmware support.&#xA;That search led through OpenIPC and eventually to &lt;a href=&#34;https://github.com/themactep/thingino-firmware&#34;&gt;Thingino&lt;/a&gt;, an open-source firmware for cameras based on Ingenic SoCs.&lt;/p&gt;&#xA;&lt;p&gt;I bought a TP-Link Tapo C210 v3.&#xA;My intended destination was simple: a standalone local camera with video, audio and pan-and-tilt control, useful without the Tapo application or cloud.&#xA;The trip there was less direct.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>From Tuya Cloud to Berry on OpenBeken</title>
+      <link>http://niteria.github.io/posts/from-tuya-cloud-to-berry-on-openbeken/</link>
+      <pubDate>Thu, 30 Jul 2026 04:13:49 +0200</pubDate><author>niteria@gmail.com (Bartosz Nitka)</author>
+      <guid>http://niteria.github.io/posts/from-tuya-cloud-to-berry-on-openbeken/</guid>
+      <description>&lt;aside class=&#34;clanker-note&#34; style=&#34;border-left: 3px solid #999; padding: 0.4em 0.9em; margin: 1em 0; font-size: 0.92em; color: #555;&#34;&gt;&#xA;  &lt;p style=&#34;margin: 0;&#34;&gt;&lt;strong&gt;How this post was written:&lt;/strong&gt;&#xA;  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See &lt;a href=&#34;http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/&#34;&gt;my series on working with clankers&lt;/a&gt;.&lt;/p&gt;&#xA;&lt;/aside&gt;&#xA;&#xA;&lt;p&gt;I bought a Tuya smart socket because I wanted a smart socket.&lt;/p&gt;&#xA;&lt;p&gt;Before long, I was extracting encryption keys, opening plastic cases, soldering UART wires, debugging unfamiliar Wi-Fi chips and adding a programming language to alternative firmware.&lt;/p&gt;&#xA;&lt;p&gt;The socket itself was only the beginning.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Repairing and Reverse Engineering a G3061 Hot Plate</title>
+      <link>http://niteria.github.io/posts/repairing-and-reverse-engineering-a-g3061-hot-plate/</link>
+      <pubDate>Tue, 28 Jul 2026 04:13:49 +0200</pubDate><author>niteria@gmail.com (Bartosz Nitka)</author>
+      <guid>http://niteria.github.io/posts/repairing-and-reverse-engineering-a-g3061-hot-plate/</guid>
+      <description>&lt;aside class=&#34;clanker-note&#34; style=&#34;border-left: 3px solid #999; padding: 0.4em 0.9em; margin: 1em 0; font-size: 0.92em; color: #555;&#34;&gt;&#xA;  &lt;p style=&#34;margin: 0;&#34;&gt;&lt;strong&gt;How this post was written:&lt;/strong&gt;&#xA;  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See &lt;a href=&#34;http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/&#34;&gt;my series on working with clankers&lt;/a&gt;.&lt;/p&gt;&#xA;&lt;/aside&gt;&#xA;&#xA;&lt;p&gt;My G3061 mini reflow hot plate had a broken OLED and unreliable USB Power Delivery negotiation.&lt;/p&gt;&#xA;&lt;p&gt;I repaired both problems and used it for a successful reflow.&lt;/p&gt;&#xA;&lt;p&gt;Then I tried to understand enough of its display and controls to build a better interface around the closed controller.&#xA;That second project did not succeed.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Reverse Engineering the Logitech Z906 Remote</title>
+      <link>http://niteria.github.io/posts/reverse-engineering-the-logitech-z906-remote/</link>
+      <pubDate>Fri, 24 Jul 2026 04:13:49 +0200</pubDate><author>niteria@gmail.com (Bartosz Nitka)</author>
+      <guid>http://niteria.github.io/posts/reverse-engineering-the-logitech-z906-remote/</guid>
+      <description>&lt;aside class=&#34;clanker-note&#34; style=&#34;border-left: 3px solid #999; padding: 0.4em 0.9em; margin: 1em 0; font-size: 0.92em; color: #555;&#34;&gt;&#xA;  &lt;p style=&#34;margin: 0;&#34;&gt;&lt;strong&gt;How this post was written:&lt;/strong&gt;&#xA;  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See &lt;a href=&#34;http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/&#34;&gt;my series on working with clankers&lt;/a&gt;.&lt;/p&gt;&#xA;&lt;/aside&gt;&#xA;&#xA;&lt;p&gt;I wanted to automate my Logitech Z906 speakers.&lt;/p&gt;&#xA;&lt;p&gt;The direct route into the speaker console looked complicated.&#xA;The infrared remote was easier.&lt;/p&gt;&#xA;&lt;p&gt;So I captured every button, decoded the protocol, built a wired replacement controller and then moved the same commands onto an ESP8266 with MQTT.&lt;/p&gt;</description>
+    </item>
+  </channel>
+</rss>

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+  <title>Repairing and Reverse Engineering a G3061 Hot Plate - Bartosz Nitka</title>
+  <meta property="og:title" content="Repairing and Reverse Engineering a G3061 Hot Plate - Bartosz Nitka" />
+  <meta name="twitter:title" content="Repairing and Reverse Engineering a G3061 Hot Plate - Bartosz Nitka" />
+  <meta name="description" content="
+  How this post was written:
+  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See my series on working with clankers.
+
+
+My G3061 mini reflow hot plate had a broken OLED and unreliable USB Power Delivery negotiation.
+I repaired both problems and used it for a successful reflow.
+Then I tried to understand enough of its display and controls to build a better interface around the closed controller.
+That second project did not succeed.">
+  <meta property="og:description" content="
+  How this post was written:
+  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See my series on working with clankers.
+
+
+My G3061 mini reflow hot plate had a broken OLED and unreliable USB Power Delivery negotiation.
+I repaired both problems and used it for a successful reflow.
+Then I tried to understand enough of its display and controls to build a better interface around the closed controller.
+That second project did not succeed.">
+  <meta name="twitter:description" content="
+  How this post was written:
+  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it …">
+  <meta name="author" content="Bartosz Nitka"/>
+  <meta property="og:site_name" content="Bartosz Nitka" />
+  <meta property="og:url" content="http://niteria.github.io/posts/repairing-and-reverse-engineering-a-g3061-hot-plate/" />
+  <meta property="og:type" content="article" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="generator" content="Hugo 0.158.0">
+  <link rel="stylesheet" href="/css/style.css" media="all" />
+
+  <link rel="stylesheet" href="/css/syntax.css" media="all" />
+  <link rel="stylesheet" href="/css/custom.css" media="all" />
+
+  <script src="/js/script.js"></script>
+  <script src="/js/custom.js"></script>
+  <script defer src="/fontawesome/all.min.js"></script>
+</head>
+
+<body>
+
+<header class="site-header">
+  <nav class="site-navi">
+    <h1 class="site-title"><a href="/">Bartosz Nitka</a></h1>
+    <ul class="site-navi-items">
+      <li class="site-navi-item-archives"><a href="/archives/" title="Archives">Archives</a></li>
+      <li class="site-navi-item-about"><a href="/about/" title="About">About</a></li>
+    </ul>
+  </nav>
+</header>
+<hr class="site-header-bottom">
+
+  <div class="main" role="main">
+    <article class="article">
+      
+      
+      <h1 class="article-title">Repairing and Reverse Engineering a G3061 Hot Plate</h1>
+      
+      <hr class="article-title-bottom">
+      <ul class="article-meta">
+        <li class="article-meta-date"><time>July 28, 2026</time></li>
+        <li class="article-meta-tags">
+          <a href="/tags/electronics/">
+            <i class="fa-solid fa-tag"></i>
+            electronics
+          </a>&nbsp;
+        </li>
+        <li class="article-meta-tags">
+          <a href="/tags/repair/">
+            <i class="fa-solid fa-tag"></i>
+            repair
+          </a>&nbsp;
+        </li>
+        <li class="article-meta-tags">
+          <a href="/tags/reverse-engineering/">
+            <i class="fa-solid fa-tag"></i>
+            reverse-engineering
+          </a>&nbsp;
+        </li>
+        <li class="article-meta-tags">
+          <a href="/tags/cad/">
+            <i class="fa-solid fa-tag"></i>
+            cad
+          </a>&nbsp;
+        </li>
+      </ul>
+      
+<aside class="toc">
+  <nav id="TableOfContents"></nav>
+</aside>
+      <aside class="clanker-note" style="border-left: 3px solid #999; padding: 0.4em 0.9em; margin: 1em 0; font-size: 0.92em; color: #555;">
+  <p style="margin: 0;"><strong>How this post was written:</strong>
+  the experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See <a href="http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/">my series on working with clankers</a>.</p>
+</aside>
+
+<p>My G3061 mini reflow hot plate had a broken OLED and unreliable USB Power Delivery negotiation.</p>
+<p>I repaired both problems and used it for a successful reflow.</p>
+<p>Then I tried to understand enough of its display and controls to build a better interface around the closed controller.
+That second project did not succeed.</p>
+<h1 id="restoring-the-appliance">Restoring the appliance</h1>
+<p>The G3061 is a small aluminum USB-C PD reflow hot plate: 56 × 56 × 35 mm, 79 g, rated for 65 W.
+Its controller drives the heating element, reads temperature, displays state on a small I2C OLED and takes input from two front-panel buttons.
+Left and right adjust values or step through menus, a double-button short press toggles the heater or confirms an option, and a double-button long press opens settings for PID gains, temperature limits, display mode and language.</p>
+<p>The original OLED was broken.
+Replacing it restored the visible interface.</p>
+<p>Power remained unreliable because the controller did not consistently negotiate the required USB-PD mode.
+I moved that responsibility out of the appliance.
+An external PD trigger requested the desired supply, and a custom cable carried only VCC and ground to the plate.</p>
+<p>This separated two jobs:</p>
+<ul>
+<li>a standard, inspectable module negotiated with the charger;</li>
+<li>the hot plate received the voltage it expected.</li>
+</ul>
+<p>The trigger has to be set to the plate&rsquo;s voltage: the plate no longer negotiates anything itself, so a wrong setting goes straight to the heater.</p>
+<p>The repair worked.</p>
+<p>On 1 April 2026 I used the plate for <a href="http://niteria.github.io/posts/from-a-broken-keycap-to-a-trackball-split-keyboard/">leaded-solder reflow on the Plum Twist keyboard PCB</a>.
+I applied solder paste with a syringe, placed the components with ceramic tweezers, preheated at 150 °C for 60 seconds, ramped to 225 °C, watched the solder flow, held for 10 seconds and removed the board to cool, with the window open for the fumes.
+The first attempt succeeded.</p>
+<h1 id="the-proprietary-center">The proprietary center</h1>
+<p>The G3061 resembles an open-source EasyEDA mini heating plate that uses an STC8H3K64S4 microcontroller with published C firmware and schematics.
+The commercial G3061 board instead uses a Cmsemicon CMS8S5897, an enhanced 1T 8051 microcontroller clocked up to 48 MHz.
+Programming it requires CMS WriterPro, and I found no open-source programmer.</p>
+<p>That made replacing or even safely backing up the firmware much less approachable than replacing the screen or power path.</p>
+<p>The physical machine was repairable with ordinary parts.
+The software boundary remained tied to a proprietary toolchain.</p>
+<p>Rather than replace the controller immediately, I tried to wrap it.</p>
+<h1 id="buttons-in-display-out">Buttons in, display out</h1>
+<p>An ESP-WROOM-32 could electrically press both front-panel buttons.
+If it could also observe the OLED&rsquo;s I2C traffic at <code>0x3C</code>, it could reconstruct the state shown by the original firmware.</p>
+<p>That suggested an external control layer wired to five GPIOs:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>GPIO25 --&gt; left button (active low)
+</span></span><span style="display:flex;"><span>GPIO26 --&gt; right button (active low)
+</span></span><span style="display:flex;"><span>GPIO27 --&gt; both buttons via diodes (double-button press)
+</span></span><span style="display:flex;"><span>GPIO21 &lt;-- OLED I2C SCL (passive monitor)
+</span></span><span style="display:flex;"><span>GPIO22 &lt;-- OLED I2C SDA (passive monitor)
+</span></span></code></pre></div><p>I built the prototype in Rust with <code>esp-hal</code> and Embassy.
+The button side worked: the heartbeat ran and the controller responded to simulated presses.</p>
+<p>The display side became the problem.
+I escalated through simple polling, 100 ms polling, 1,000× and 10,000× inner loops with edge detection, a decoded-I2C mode and finally interrupt-driven raw capture, while tuning release profiles in <code>Cargo.toml</code> because Rust debug builds were too slow.
+Reliable passive capture still failed under the timing constraints.</p>
+<p>At the time I concluded that the ESP32 was too slow for I2C.
+More precisely, passive capture timing and reliability were the blocker; I never showed that raw processor speed alone was the cause.</p>
+<p>SSD1306 command decoding and PC-side display reconstruction remained unfinished.
+I summarized the notes and deleted the scratch repository, whose <code>target/</code> directory had grown to 2 GB.</p>
+<h1 id="designing-the-screen-mount">Designing the screen mount</h1>
+<p>The replacement display also needed a physical home.
+That work moved into <a href="http://niteria.github.io/posts/treating-cad-models-as-software/">my build123d models repository</a>.</p>
+<p>The first test print targeted the replacement <code>27.7 × 28.0 mm</code> OLED PCB (<code>26.7 × 15.0 mm</code> active window) with blind heat-insert pockets, first M2 and later standardized on shared M3 insert specs.
+Next I added flanking cutouts for two single-key Plum Twist buttons beside the screen.
+Print feedback led to a thinner <code>1.6 mm</code> front plate with a <code>1.0 mm</code> front skin, corrected interference between the display board, glass and inserts, and produced a low-material fit-test variant.</p>
+<p>From there the mount grew into an angled U-shaped stand (<code>g3061_u_stand</code>) with four M3 countersunk base holes on a <code>44.7 mm</code> square, a top recess to save material and a rear PCB pocket leaving <code>1.0 mm</code> at the front face so thicker stand walls would not push the OLED outward.
+Even the geometry build pushed back: exploring shallower top-leg angles around 65 degrees triggered an Open Cascade memory blow-up during boolean subtraction, which took splitting the subtraction into sequential cuts and reordering the insert-pocket cuts so the parameter perturbation harness stayed stable.</p>
+<p>This is where CAD-as-software paid off.
+The model kept its measured display geometry, shared fastener specs, glass keepout and configurable parts even after the larger stand direction was abandoned.</p>
+<p>A later box-style table stand (<code>g3061_table_stand</code>, with a <code>95 mm</code> base and an <code>8 mm</code> rear cable hole) is explicitly saved as unfinished and abandoned.
+The screen-mount model and fit-test work remain useful artifacts rather than being hidden inside a discarded document.</p>
+<h1 id="a-successful-repair-and-a-failed-takeover">A successful repair and a failed takeover</h1>
+<p>The current hot plate works.
+It has a replacement OLED and an external PD trigger with a custom power cable.
+It has already reflowed a real board successfully.</p>
+<p>The ESP32 controller layer does not work.
+I can actuate the buttons, but I did not obtain reliable display-bus capture or reconstruct the interface.
+The larger stand was not finished either.</p>
+<p>Repair did not require complete ownership of the firmware.
+Software takeover was harder than repairing the physical device precisely because the controller and toolchain were less open than the wiring around them.</p>
+<p>The plate is useful today.
+The failed experiment still mapped the boundary of the next attempt.</p>
+    </article>
+
+    
+
+
+    <ul class="pager article-pager">
+      <li class="pager-newer">
+          <a href="/posts/a-keyboard-for-before-the-operating-system-boots/" data-toggle="tooltip" data-placement="top" title="A Keyboard for Before the Operating System Boots">&lt; Newer</a>
+      </li>
+      <li class="pager-older">
+        <a href="/posts/treating-cad-models-as-software/" data-toggle="tooltip" data-placement="top" title="Treating CAD Models as Software">Older &gt;</a>
+      </li>
+    </ul>
+  </div>
+
+
+<div class="site-footer">
+  <div class="copyright">&copy; Copyright 2019 Bartosz Nitka</div>
+  <ul class="site-footer-items">
+    <li class="site-footer-item-about"><a href="/about/" title="About">About</a></li>
+  </ul>
+  <div class="powerdby">
+    Powered by <a href="https://gohugo.io/">Hugo</a> and <a href="https://github.com/taikii/whiteplain">Whiteplain</a>
+  </div>
+</div>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-P5EZCXRPMM"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-P5EZCXRPMM');
+        }
+      </script>
+
+</body>
+</html>
