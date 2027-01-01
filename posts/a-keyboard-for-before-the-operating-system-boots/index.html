@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><title>A Keyboard for Before the Operating System Boots — Bartosz Nitka</title>
+  <meta name="description" content="SSH works after the operating system boots, networking starts and remote access is configured. Sometimes the problem is earlier than that. I built a small controller which appears …">
+  <meta name="author" content="Bartosz Nitka">
+  <link rel="canonical" href="http://niteria.github.io/posts/a-keyboard-for-before-the-operating-system-boots/">
+  <meta property="og:site_name" content="Bartosz Nitka">
+  <meta property="og:title" content="A Keyboard for Before the Operating System Boots">
+  <meta property="og:description" content="SSH works after the operating system boots, networking starts and remote access is configured. Sometimes the problem is earlier than that. I built a small controller which appears …">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="http://niteria.github.io/posts/a-keyboard-for-before-the-operating-system-boots/">
+  <meta property="article:published_time" content="2026-07-29T04:13:49&#43;02:00">
+  <link rel="alternate" type="application/rss+xml" href="/index.xml" title="Bartosz Nitka">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23F9F9F6' stroke='%23E1E3DD' stroke-width='1.5'/%3E%3Crect x='5' y='5' width='22' height='2.2' fill='%23234678'/%3E%3Ctext x='16' y='24' text-anchor='middle' font-family='Georgia,serif' font-size='17' font-weight='600' fill='%2316181A'%3EB%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400;1,8..60,500&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/stone-monograph.min.772267e6c8a496f3160709223b235c36300a2b1c21d25c54433f22a24182296e.css" integrity="sha256-dyJn5siklvMWBwkiOyNcNjAKKxwh0lxUQz8iokGCKW4=">
+</head>
+
+<body class="is-page section-posts">
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header">
+  <div class="header-inner">
+    <div class="header-brand">
+      <a href="/" class="header-title">Bartosz Nitka</a>
+      <p class="header-subtitle">Systems, silicon, hardware repair &amp; coding agents</p>
+    </div>
+    <nav class="header-nav" aria-label="Primary navigation">
+      <ul class="header-nav-list"><li>
+            <a href="/" class="header-nav-link is-active" aria-current="page">Writing</a>
+          </li><li>
+            <a href="/pages/" class="header-nav-link">Pages</a>
+          </li><li>
+            <a href="/archives/" class="header-nav-link">Archives</a>
+          </li>
+        <li>
+          <a href="/index.xml" class="header-nav-link header-rss" title="RSS Feed" aria-label="RSS Feed">RSS</a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+  <main id="content" class="site-main">
+    <article class="editorial-article">
+  <div class="reading-column">
+
+    <header class="article-header">
+      <div class="article-meta-line">
+        <time datetime="2026-07-29">July 29, 2026</time>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>6 min read</span>
+      </div>
+
+      <h1 class="article-title">A Keyboard for Before the Operating System Boots</h1>
+      <ul class="tag-list" aria-label="Tags">
+        <li><a href="/tags/zmk/" class="tag-link">zmk</a></li>
+        <li><a href="/tags/embedded/" class="tag-link">embedded</a></li>
+        <li><a href="/tags/automation/" class="tag-link">automation</a></li>
+      </ul>
+    </header>
+
+    <div class="prose">
+      <aside class="clanker-note" aria-label="How this post was written">
+  <p class="clanker-note-body"><span class="clanker-note-label">How this post was written:</span> The experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See <a href="http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/">my series on working with clankers</a>.</p>
+</aside>
+
+<p>SSH works after the operating system boots, networking starts and remote access is configured.</p>
+<p>Sometimes the problem is earlier than that.</p>
+<p>I built a small controller which appears to the target as an ordinary USB keyboard but accepts commands from another computer over Bluetooth Low Energy.
+It can type into firmware menus, boot pickers, recovery screens and disk-unlock prompts before the target has a network stack.</p>
+<h1 id="two-sides-of-one-keyboard">Two sides of one keyboard</h1>
+<p>The controller applies experience from <a href="http://niteria.github.io/posts/from-a-broken-keycap-to-a-trackball-split-keyboard/">a split nRF52 keyboard running ZMK</a> to a <code>nice_nano@2.0.0//zmk</code>-compatible board running <a href="https://zmk.dev/">ZMK</a> and <a href="https://www.zephyrproject.org/">Zephyr</a>.</p>
+<p>To the target machine it is a USB HID keyboard (<code>CONFIG_ZMK_USB=y</code>), with a zero-row <code>zmk,kscan-mock</code> matrix because there are no physical keys at all.
+That interface is understood very early in the boot process.</p>
+<p>To the controlling machine, ZMK&rsquo;s own Bluetooth HID profile is turned off (<code>CONFIG_ZMK_BLE=n</code>) and replaced by a custom BLE GATT service advertised as <code>&quot;Remote Ctrl&quot;</code>.
+The host writes binary command packets to a GATT characteristic, and the firmware injects them into ZMK with <code>raise_zmk_keycode_state_changed_from_encoded()</code> so they go out over USB.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="cl">control computer -- BLE GATT --&gt; nRF52 (ZMK) -- USB HID --&gt; target computer
+</span></span></code></pre></div><p>The target does not need Bluetooth, Wi-Fi, an operating system or any special driver.
+It believes somebody is pressing keys on a normal wired keyboard.</p>
+<p>The firmware builds reproducibly with <code>nix build .#firmware</code> and runs on a real nice!nano-compatible board.</p>
+<h1 id="more-than-sending-a-string">More than sending a string</h1>
+<p>Every command starts with a 4-byte binary header (<code>version</code>, <code>command</code>, <code>sequence</code>, <code>flags</code>), followed by command-specific bytes: ping (<code>0x01</code>), bootloader entry (<code>0x02</code>), key press/release/tap/release-all (<code>0x10</code>–<code>0x13</code>) carrying a HID <code>(usage_page, usage_id)</code> pair, and power actuator commands (<code>0x20</code>–<code>0x22</code>).
+The host CLI translates ordinary text into keyboard usages (<code>0x07</code>) and modifiers, including shifted letters and punctuation, and also accepts symbolic names or raw <code>usage_page:usage_id</code> pairs.</p>
+<p>Macros are readable TOML rather than captured packets:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-toml" data-lang="toml"><span class="line"><span class="cl"><span class="nx">name</span> <span class="p">=</span> <span class="s2">&#34;boot-login-example&#34;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="p">[[</span><span class="nx">steps</span><span class="p">]]</span>
+</span></span><span class="line"><span class="cl"><span class="nx">action</span> <span class="p">=</span> <span class="s2">&#34;sleep&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">ms</span> <span class="p">=</span> <span class="mi">1000</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="p">[[</span><span class="nx">steps</span><span class="p">]]</span>
+</span></span><span class="line"><span class="cl"><span class="nx">action</span> <span class="p">=</span> <span class="s2">&#34;type&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">text</span> <span class="p">=</span> <span class="s2">&#34;password&#34;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="p">[[</span><span class="nx">steps</span><span class="p">]]</span>
+</span></span><span class="line"><span class="cl"><span class="nx">action</span> <span class="p">=</span> <span class="s2">&#34;tap&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">key</span> <span class="p">=</span> <span class="s2">&#34;ENTER&#34;</span>
+</span></span></code></pre></div><p>They can combine key actions, text entry, sleeps and bootloader entry.
+An interactive recorder (<code>remote-keyboard macro record</code>) stores those high-level operations.
+A persistent session can execute several commands over one BLE connection, and a Python library exposes the same control plane to a larger boot orchestrator.</p>
+<p>The firmware tracks up to 64 held usages in a mutex-guarded table and releases all of them on <code>release-all</code>, bootloader entry or BLE disconnect so a failed controller does not leave the target believing that Control or Shift remains pressed forever.</p>
+<p>The host side has sixteen pytest tests covering packet encoding, usage parsing, text translation, macro validation and recording.</p>
+<h1 id="updating-the-controller-remotely">Updating the controller remotely</h1>
+<p>Command <code>0x02</code> releases all held keys, sets Zephyr&rsquo;s retention boot mode (<code>BOOT_MODE_TYPE_BOOTLOADER</code>) and triggers a warm reboot into the UF2 bootloader after 250 ms.</p>
+<p>The host (<code>remote-keyboard flash result/zmk.uf2</code>) treats the resulting BLE disconnect as expected, waits for the <code>NICENANO</code> UF2 storage volume, mounts it when necessary, copies the new image and waits for the volume to disappear as the board restarts.</p>
+<p>That made firmware iteration much less dependent on repeatedly reaching for tiny reset switches.</p>
+<p>It does not make the controller magically recoverable from every failure.
+The machine performing the update still needs access to the UF2 volume, and broken bootloader firmware would remain a physical problem.</p>
+<h1 id="power-is-not-a-key">Power is not a key</h1>
+<p>USB keyboard control begins only after the target has electrical power and initializes USB.
+A completely shut-down laptop may still require its physical power button.</p>
+<p>I designed a sibling power-actuator channel around an externally powered <code>MG90S</code>-class micro servo driven from <code>P0.06</code> (<code>pwm0</code>, 20 ms period, 1000 µs rest / 2000 µs press pulses):</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="cl">nRF52 P0.06 PWM --&gt; servo signal
+</span></span><span class="line"><span class="cl">external +5V    --&gt; servo V+ (common GND with nRF52)
+</span></span><span class="line"><span class="cl">servo horn      --&gt; physical power button
+</span></span></code></pre></div><p>The servo must use its own 5 V supply rather than the nice!nano&rsquo;s 3.3 V rail, share ground with the controller and have calibrated travel limits so it does not damage or continuously hold the button.</p>
+<p>The firmware and host commands support short presses (<code>power tap</code>, default 200 ms), timed holds (<code>power hold</code>) and long-hold resets (<code>power reset</code>, default 8000 ms).</p>
+<p>This part is not a finished physical mechanism.
+<code>CONFIG_REMOTE_KEYBOARD_POWER_ACTUATOR</code> remains disabled by default (returning <code>-ENOTSUP</code>), and I have no assembled mount or validated geometry.
+The keyboard path is a working prototype; cold-power actuation remains the next hardware layer.</p>
+<h1 id="apple-fn-is-not-ordinary-fn">Apple Fn is not ordinary Fn</h1>
+<p>Testing around Apple hardware exposed another boundary.
+A normal ZMK layer key, like the local <code>Fn</code> layer on my Cosmos keyboard, does not emit the Apple <code>Fn</code> or Globe behavior expected by some firmware and operating-system shortcuts.
+Standard keyboard HID does not fully describe that vendor-specific key.</p>
+<p>I added an experimental Apple-only path (<code>CONFIG_REMOTE_KEYBOARD_APPLE_FN_EXPERIMENTAL=y</code>) that sets an Apple-like USB identity (<code>VID 0x05AC</code>, <code>PID 0x024F</code>), maps <code>FN</code>, <code>GLOBE</code> and <code>APPLE_FN</code> to vendor usage <code>0xFF:0x03</code>, toggles the reserved byte in ZMK&rsquo;s keyboard HID report and also exposes the standard HID keyboard power key (<code>POWERKEY</code>, <code>0x07:0x66</code>).</p>
+<p>The code exists, but the Apple <code>Fn</code> path is not sufficiently validated for critical recovery automation.
+The HID power key is also not equivalent to physically pressing a laptop&rsquo;s cold-boot button.</p>
+<h1 id="the-dangerous-keyboard">The dangerous keyboard</h1>
+<p>This device is also a security problem.</p>
+<p>The current proof-of-concept BLE service disables pairing and bonding (<code>CONFIG_BT_SMP=n</code>, <code>CONFIG_BT_BONDABLE=n</code>) and leaves its command characteristic open to unauthenticated writes.
+A nearby party able to discover and connect to <code>&quot;Remote Ctrl&quot;</code> could inject keystrokes, reboot the controller into its bootloader and, if actuation were enabled, request physical power operations.</p>
+<p>At a firmware menu or unlock prompt, those capabilities exist below the target operating system&rsquo;s security controls.</p>
+<p>Unattended deployment would require authenticated encrypted BLE, trusted-controller restriction, replay protection, connection ownership, protected macro files and a physical way to disable remote actuation.
+Passwords or recovery input must not quietly become plaintext macro files or shell history.</p>
+<h1 id="before-remote-administration">Before remote administration</h1>
+<p>This is not a replacement for SSH-based remote administration.
+It handles the part of a machine&rsquo;s lifecycle where SSH cannot yet exist.</p>
+<p>The working prototype can inject keys and modifiers, type text, run timed macros and update its own firmware remotely.
+It cannot see the target screen or know which boot state the target reached.
+Playback is based on timing and assumptions.</p>
+<p>That makes it useful for repeatable known paths and dangerous for ambiguous ones.</p>
+<p>The project turns a basic compatibility guarantee, &ldquo;firmware understands USB keyboards,&rdquo; into a remote-control primitive that works before any software I control has started.</p>
+    </div>
+    <nav class="article-pager" aria-label="Adjacent posts">
+      <div class="pager-slot pager-prev">
+        <span class="pager-label">&larr; Previous</span>
+        <a href="/posts/repairing-and-reverse-engineering-a-g3061-hot-plate/" class="pager-title">Repairing and Reverse Engineering a G3061 Hot Plate</a>
+      </div>
+      <div class="pager-slot pager-next">
+        <span class="pager-label">Next &rarr;</span>
+        <a href="/posts/from-tuya-cloud-to-berry-on-openbeken/" class="pager-title">From Tuya Cloud to Berry on OpenBeken</a>
+      </div>
+    </nav>
+  </div>
+</article>
+
+  </main>
+  <footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-colophon">
+      <p class="footer-copyright">&copy; Bartosz Nitka</p>
+      <p class="footer-note">Systems, silicon, hardware repair &amp; coding agents</p>
+    </div>
+    <nav class="footer-nav" aria-label="Footer navigation">
+      <ul class="footer-nav-list">
+        <li><a href="/archives/">Archives</a></li>
+        <li><a href="/series/">Series</a></li>
+        <li><a href="/tags/">Tags</a></li>
+        <li><a href="https://github.com/niteria" rel="me noopener">GitHub</a></li>
+        <li><a href="/index.xml">RSS</a></li>
+      </ul>
+    </nav>
+  </div>
+</footer>
+
+  
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-P5EZCXRPMM"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-P5EZCXRPMM');
+        }
+      </script>
+
+</body>
+</html>

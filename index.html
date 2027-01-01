@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta name="generator" content="Hugo 0.158.0">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><title>Bartosz Nitka</title>
+  <meta name="description" content="Posts by Bartosz Nitka on low-level systems, hardware repair, reverse engineering, Apple Silicon Linux, formal verification, and coding agents.">
+  <meta name="author" content="Bartosz Nitka">
+  <link rel="canonical" href="http://niteria.github.io/">
+  <meta property="og:site_name" content="Bartosz Nitka">
+  <meta property="og:title" content="Bartosz Nitka">
+  <meta property="og:description" content="Posts by Bartosz Nitka on low-level systems, hardware repair, reverse engineering, Apple Silicon Linux, formal verification, and coding agents.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="http://niteria.github.io/">
+  <link rel="alternate" type="application/rss&#43;xml" href="/index.xml" title="Bartosz Nitka">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23F9F9F6' stroke='%23E1E3DD' stroke-width='1.5'/%3E%3Crect x='5' y='5' width='22' height='2.2' fill='%23234678'/%3E%3Ctext x='16' y='24' text-anchor='middle' font-family='Georgia,serif' font-size='17' font-weight='600' fill='%2316181A'%3EB%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400;1,8..60,500&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/stone-monograph.min.772267e6c8a496f3160709223b235c36300a2b1c21d25c54433f22a24182296e.css" integrity="sha256-dyJn5siklvMWBwkiOyNcNjAKKxwh0lxUQz8iokGCKW4=">
+</head>
+
+<body class="is-home">
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header">
+  <div class="header-inner">
+    <div class="header-brand">
+      <a href="/" class="header-title">Bartosz Nitka</a>
+      <p class="header-subtitle">Systems, silicon, hardware repair &amp; coding agents</p>
+    </div>
+    <nav class="header-nav" aria-label="Primary navigation">
+      <ul class="header-nav-list"><li>
+            <a href="/" class="header-nav-link is-active" aria-current="page">Writing</a>
+          </li><li>
+            <a href="/pages/" class="header-nav-link">Pages</a>
+          </li><li>
+            <a href="/archives/" class="header-nav-link">Archives</a>
+          </li>
+        <li>
+          <a href="/index.xml" class="header-nav-link header-rss" title="RSS Feed" aria-label="RSS Feed">RSS</a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+  <main id="content" class="site-main">
+    <div class="editorial-container"><section class="home-about" aria-label="About the author">
+    <div class="home-about-media">
+      <img
+        src="https://www.gravatar.com/avatar/f96f6774b4445eda94b1aacf78c381ba?s=200&amp;d=identicon"
+        alt="Bartosz Nitka"
+        width="76"
+        height="76"
+        class="home-about-avatar"
+        loading="eager"
+        decoding="async"
+      />
+    </div>
+    <div class="home-about-body">
+        <div class="home-about-bio">
+          <p>First-hand engineering notes on low-level systems and debugging war stories (compilers, glibc, memory allocators, Linux, NixOS), hardware repair and reverse engineering (multimeters, hot plates, consumer DRM, custom ZMK keyboards, Apple Silicon bring-up), formal verification in Lean 4, and the craft and limits of working with coding agents.</p>
+
+        </div>
+      <ul class="author-links home-about-links" aria-label="Contact and profiles">
+        <li>
+          <a href="https://github.com/niteria" rel="me noopener" class="author-link">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/>
+            </svg>
+            <span>github.com/niteria</span>
+          </a>
+        </li>
+        <li>
+          <a href="mailto:niteria@gmail.com" class="author-link">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="2"/>
+              <path d="m3 7 9 6 9-6"/>
+            </svg>
+            <span>niteria@gmail.com</span>
+          </a>
+        </li>
+        <li>
+          <a href="/index.xml" class="author-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 11a9 9 0 0 1 9 9"/>
+              <path d="M4 4a16 16 0 0 1 16 16"/>
+              <circle cx="5" cy="19" r="1.5" fill="currentColor" stroke="none"/>
+            </svg>
+            <span>RSS</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="monograph-feed" aria-label="Posts">
+    <article class="feed-entry">
+      <div class="entry-meta">
+        <time datetime="2027-01-02">January 2, 2027</time>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>12 min read</span>
+      </div>
+
+      <h2 class="entry-title">
+        <a href="/posts/compaction-stresses-me-out/">Compaction Stresses Me Out</a>
+      </h2>
+      <p class="entry-abstract">Even with a 1M context window, running a long coding session feels like driving toward a cliff where the car is about to lose half its memory—and in T3 Code I don’t even know where the context …</p>
+      <ul class="tag-list is-compact" aria-label="Tags">
+        <li><a href="/tags/ai/" class="tag-link">AI</a></li>
+        <li><a href="/tags/software-engineering/" class="tag-link">software-engineering</a></li>
+        <li><a href="/tags/local-llm/" class="tag-link">local-llm</a></li>
+        <li><a href="/tags/apple-silicon/" class="tag-link">apple-silicon</a></li>
+        <li><a href="/tags/formal-verification/" class="tag-link">formal-verification</a></li>
+      </ul>
+    </article>
+    <article class="feed-entry">
+      <div class="entry-meta">
+        <time datetime="2026-12-09">December 9, 2026</time>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>9 min read</span>
+      </div>
+
+      <h2 class="entry-title">
+        <a href="/posts/vane-formal-verification-in-the-age-of-clankers/">Vane: Formal Verification in the Age of Clankers</a>
+      </h2>
+      <p class="entry-abstract">Formal verification used to have a straightforward economic problem: proofs cost an order of magnitude more effort than code, so almost nobody bothered outside of aerospace and a handful of …</p>
+      <ul class="tag-list is-compact" aria-label="Tags">
+        <li><a href="/tags/ai/" class="tag-link">AI</a></li>
+        <li><a href="/tags/formal-verification/" class="tag-link">formal-verification</a></li>
+        <li><a href="/tags/lean/" class="tag-link">lean</a></li>
+        <li><a href="/tags/compilers/" class="tag-link">compilers</a></li>
+        <li><a href="/tags/apple-silicon/" class="tag-link">apple-silicon</a></li>
+        <li><a href="/tags/aurora/" class="tag-link">aurora</a></li>
+      </ul>
+    </article>
+    <article class="feed-entry">
+      <div class="entry-meta">
+        <time datetime="2026-11-30">November 30, 2026</time>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>15 min read</span>
+      </div>
+
+      <h2 class="entry-title">
+        <a href="/posts/how-i-ended-up-adding-deep-sleep-to-the-m4-macbook-air/">How I Ended Up Adding Deep Sleep to the M4 MacBook Air</a>
+      </h2>
+      <p class="entry-abstract">In April I bought a MacBook Neo as a fun project. In November a patch series of mine taught the M4 MacBook Air to sleep properly under Linux. This is how one led to the other.</p>
+      <ul class="tag-list is-compact" aria-label="Tags">
+        <li><a href="/tags/aurora/" class="tag-link">aurora</a></li>
+        <li><a href="/tags/apple-silicon/" class="tag-link">apple-silicon</a></li>
+        <li><a href="/tags/linux/" class="tag-link">linux</a></li>
+        <li><a href="/tags/nixos/" class="tag-link">nixos</a></li>
+      </ul>
+    </article>
+    <article class="feed-entry">
+      <div class="entry-meta">
+        <time datetime="2026-11-22">November 22, 2026</time>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>8 min read</span>
+      </div>
+
+      <h2 class="entry-title">
+        <a href="/posts/from-nix-shells-to-a-private-home-cloud/">From Nix Shells to a Private Home Cloud</a>
+      </h2>
+      <p class="entry-abstract">I started using Nix because Haskell development environments were difficult to reproduce. Seven years later, one flake describes my desktops, laptops, server, Steam Deck, Raspberry Pis, virtual …</p>
+      <ul class="tag-list is-compact" aria-label="Tags">
+        <li><a href="/tags/nixos/" class="tag-link">nixos</a></li>
+        <li><a href="/tags/self-hosting/" class="tag-link">self-hosting</a></li>
+        <li><a href="/tags/tailscale/" class="tag-link">tailscale</a></li>
+      </ul>
+    </article>
+    <article class="feed-entry">
+      <div class="entry-meta">
+        <time datetime="2026-10-22">October 22, 2026</time>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>5 min read</span>
+      </div>
+
+      <h2 class="entry-title">
+        <a href="/posts/turning-an-acer-chromebook-into-a-linux-laptop/">Turning an Acer Chromebook Into a Linux Laptop</a>
+      </h2>
+      <p class="entry-abstract">My Acer Chromebook 311 contained an ordinary Intel processor, memory, storage, display, keyboard and Wi-Fi adapter. It did not contain an ordinary PC boot path. Community UEFI firmware made it …</p>
+      <ul class="tag-list is-compact" aria-label="Tags">
+        <li><a href="/tags/nixos/" class="tag-link">nixos</a></li>
+        <li><a href="/tags/firmware/" class="tag-link">firmware</a></li>
+        <li><a href="/tags/ownership/" class="tag-link">ownership</a></li>
+      </ul>
+    </article>
+    <article class="feed-entry">
+      <div class="entry-meta">
+        <time datetime="2026-09-30">September 30, 2026</time>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>9 min read</span>
+      </div>
+
+      <h2 class="entry-title">
+        <a href="/posts/from-a-broken-keycap-to-a-trackball-split-keyboard/">From a Broken Keycap to a Trackball Split Keyboard</a>
+      </h2>
+      <p class="entry-abstract">The Escape keycap on my Keychron K8 Pro broke at the stem. I printed a replacement and polished it until it was usable. It did not quite match the original keycap. That small repair led through a …</p>
+      <ul class="tag-list is-compact" aria-label="Tags">
+        <li><a href="/tags/keyboards/" class="tag-link">keyboards</a></li>
+        <li><a href="/tags/electronics/" class="tag-link">electronics</a></li>
+        <li><a href="/tags/cad/" class="tag-link">cad</a></li>
+        <li><a href="/tags/zmk/" class="tag-link">zmk</a></li>
+      </ul>
+    </article>
+    <article class="feed-entry">
+      <div class="entry-meta">
+        <time datetime="2026-08-04">August 4, 2026</time>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>5 min read</span>
+      </div>
+
+      <h2 class="entry-title">
+        <a href="/posts/taking-back-a-niimbot-label-printer/">Taking Back a Niimbot Label Printer</a>
+      </h2>
+      <p class="entry-abstract">The NIIMBOT D110_M is a nice little thermal label printer. It is also designed to inspect the roll of blank paper placed inside it and decide whether that paper is authorized. Replacing the …</p>
+      <ul class="tag-list is-compact" aria-label="Tags">
+        <li><a href="/tags/electronics/" class="tag-link">electronics</a></li>
+        <li><a href="/tags/reverse-engineering/" class="tag-link">reverse-engineering</a></li>
+        <li><a href="/tags/nix/" class="tag-link">nix</a></li>
+      </ul>
+    </article>
+    <article class="feed-entry">
+      <div class="entry-meta">
+        <time datetime="2026-08-03">August 3, 2026</time>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>5 min read</span>
+      </div>
+
+      <h2 class="entry-title">
+        <a href="/posts/installing-openwrt-on-a-xiaomi-ax3200/">Installing OpenWrt on a Xiaomi AX3200</a>
+      </h2>
+      <p class="entry-abstract">Installing OpenWrt on my Xiaomi AX3200 began with a lie. Before I could write a firmware image, I had to persuade the router that it was negotiating a mesh with another Xiaomi router. That …</p>
+      <ul class="tag-list is-compact" aria-label="Tags">
+        <li><a href="/tags/openwrt/" class="tag-link">openwrt</a></li>
+        <li><a href="/tags/reverse-engineering/" class="tag-link">reverse-engineering</a></li>
+        <li><a href="/tags/networking/" class="tag-link">networking</a></li>
+      </ul>
+    </article>
+    <article class="feed-entry">
+      <div class="entry-meta">
+        <time datetime="2026-08-02">August 2, 2026</time>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>5 min read</span>
+      </div>
+
+      <h2 class="entry-title">
+        <a href="/posts/xiaomi-air-purifier-local-control-and-filter-drm/">Local Control and Filter DRM in a Xiaomi Air Purifier</a>
+      </h2>
+      <p class="entry-abstract">The Xiaomi Mi Air Purifier 3H can be controlled over the local network. To obtain the secret required for that local control, I first had to log into Xiaomi’s cloud. Its replaceable air filter …</p>
+      <ul class="tag-list is-compact" aria-label="Tags">
+        <li><a href="/tags/electronics/" class="tag-link">electronics</a></li>
+        <li><a href="/tags/reverse-engineering/" class="tag-link">reverse-engineering</a></li>
+        <li><a href="/tags/home-automation/" class="tag-link">home-automation</a></li>
+      </ul>
+    </article>
+    <article class="feed-entry">
+      <div class="entry-meta">
+        <time datetime="2026-08-01">August 1, 2026</time>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>4 min read</span>
+      </div>
+
+      <h2 class="entry-title">
+        <a href="/posts/recreating-macbook-charge-control-on-nixos/">Recreating MacBook Charge Control on NixOS</a>
+      </h2>
+      <p class="entry-abstract">After replacing the battery in my 2015 MacBook Pro, I wanted NixOS to stop holding it at 100 percent charge all day. macOS has proprietary battery-health and optimized-charging behavior. I did …</p>
+      <ul class="tag-list is-compact" aria-label="Tags">
+        <li><a href="/tags/nixos/" class="tag-link">nixos</a></li>
+        <li><a href="/tags/hardware/" class="tag-link">hardware</a></li>
+        <li><a href="/tags/repair/" class="tag-link">repair</a></li>
+      </ul>
+    </article>
+    <article class="feed-entry">
+      <div class="entry-meta">
+        <time datetime="2026-07-31">July 31, 2026</time>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>13 min read</span>
+      </div>
+
+      <h2 class="entry-title">
+        <a href="/posts/thingino-on-tp-link-tapo-c210-v3/">From a Tapo C210 to a Fully Working Thingino Camera</a>
+      </h2>
+      <p class="entry-abstract">This story starts with a power socket. I had bought some Tuya sockets and discovered that controlling them programmatically with the stock firmware involved obtaining local keys through Tuya’s …</p>
+      <ul class="tag-list is-compact" aria-label="Tags">
+        <li><a href="/tags/electronics/" class="tag-link">electronics</a></li>
+        <li><a href="/tags/reverse-engineering/" class="tag-link">reverse-engineering</a></li>
+        <li><a href="/tags/thingino/" class="tag-link">thingino</a></li>
+      </ul>
+    </article>
+    <article class="feed-entry">
+      <div class="entry-meta">
+        <time datetime="2026-07-30">July 30, 2026</time>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>12 min read</span>
+      </div>
+
+      <h2 class="entry-title">
+        <a href="/posts/from-tuya-cloud-to-berry-on-openbeken/">From Tuya Cloud to Berry on OpenBeken</a>
+      </h2>
+      <p class="entry-abstract">I bought a Tuya smart socket because I wanted a smart socket. Before long, I was extracting encryption keys, opening plastic cases, soldering UART wires, debugging unfamiliar Wi-Fi chips and …</p>
+      <ul class="tag-list is-compact" aria-label="Tags">
+        <li><a href="/tags/electronics/" class="tag-link">electronics</a></li>
+        <li><a href="/tags/openbeken/" class="tag-link">openbeken</a></li>
+        <li><a href="/tags/reverse-engineering/" class="tag-link">reverse-engineering</a></li>
+      </ul>
+    </article>
+    <article class="feed-entry">
+      <div class="entry-meta">
+        <time datetime="2026-07-29">July 29, 2026</time>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>6 min read</span>
+      </div>
+
+      <h2 class="entry-title">
+        <a href="/posts/a-keyboard-for-before-the-operating-system-boots/">A Keyboard for Before the Operating System Boots</a>
+      </h2>
+      <p class="entry-abstract">SSH works after the operating system boots, networking starts and remote access is configured. Sometimes the problem is earlier than that. I built a small controller which appears to the target …</p>
+      <ul class="tag-list is-compact" aria-label="Tags">
+        <li><a href="/tags/zmk/" class="tag-link">zmk</a></li>
+        <li><a href="/tags/embedded/" class="tag-link">embedded</a></li>
+        <li><a href="/tags/automation/" class="tag-link">automation</a></li>
+      </ul>
+    </article>
+    <article class="feed-entry">
+      <div class="entry-meta">
+        <time datetime="2026-07-28">July 28, 2026</time>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>5 min read</span>
+      </div>
+
+      <h2 class="entry-title">
+        <a href="/posts/repairing-and-reverse-engineering-a-g3061-hot-plate/">Repairing and Reverse Engineering a G3061 Hot Plate</a>
+      </h2>
+      <p class="entry-abstract">My G3061 mini reflow hot plate had a broken OLED and unreliable USB Power Delivery negotiation. I repaired both problems and used it for a successful reflow. Then I tried to understand enough of …</p>
+      <ul class="tag-list is-compact" aria-label="Tags">
+        <li><a href="/tags/electronics/" class="tag-link">electronics</a></li>
+        <li><a href="/tags/repair/" class="tag-link">repair</a></li>
+        <li><a href="/tags/reverse-engineering/" class="tag-link">reverse-engineering</a></li>
+        <li><a href="/tags/cad/" class="tag-link">cad</a></li>
+      </ul>
+    </article>
+    <article class="feed-entry">
+      <div class="entry-meta">
+        <time datetime="2026-07-27">July 27, 2026</time>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>8 min read</span>
+      </div>
+
+      <h2 class="entry-title">
+        <a href="/posts/treating-cad-models-as-software/">Treating CAD Models as Software</a>
+      </h2>
+      <p class="entry-abstract">For years, a CAD model was a document I opened in a CAD application. Now my models live in a Python repository with a Nix environment, tests, exact geometry baselines, parameter perturbation …</p>
+      <ul class="tag-list is-compact" aria-label="Tags">
+        <li><a href="/tags/cad/" class="tag-link">cad</a></li>
+        <li><a href="/tags/build123d/" class="tag-link">build123d</a></li>
+        <li><a href="/tags/nix/" class="tag-link">nix</a></li>
+      </ul>
+    </article>
+    <article class="feed-entry">
+      <div class="entry-meta">
+        <time datetime="2026-07-26">July 26, 2026</time>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>5 min read</span>
+      </div>
+
+      <h2 class="entry-title">
+        <a href="/posts/turning-on-an-xbox-with-a-chain-of-infrared/">Turning On an Xbox With a Chain of Infrared</a>
+      </h2>
+      <p class="entry-abstract">My television came from the United States. I live in a country with 230 V mains. This meant that turning on the television began with turning on a 230-to-110 V transformer. By the time I had made …</p>
+      <ul class="tag-list is-compact" aria-label="Tags">
+        <li><a href="/tags/electronics/" class="tag-link">electronics</a></li>
+        <li><a href="/tags/openbeken/" class="tag-link">openbeken</a></li>
+        <li><a href="/tags/home-automation/" class="tag-link">home-automation</a></li>
+      </ul>
+    </article>
+    <article class="feed-entry">
+      <div class="entry-meta">
+        <time datetime="2026-07-25">July 25, 2026</time>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>6 min read</span>
+      </div>
+
+      <h2 class="entry-title">
+        <a href="/posts/building-a-kindle-page-turner-twice/">Building a Kindle Page Turner Twice</a>
+      </h2>
+      <p class="entry-abstract">I wanted to turn pages while reading in bed without reaching for the Kindle. I solved that problem twice. The first solution was an ESP8266, a power bank and a custom enclosure shaped like a …</p>
+      <ul class="tag-list is-compact" aria-label="Tags">
+        <li><a href="/tags/electronics/" class="tag-link">electronics</a></li>
+        <li><a href="/tags/cad/" class="tag-link">cad</a></li>
+        <li><a href="/tags/openbeken/" class="tag-link">openbeken</a></li>
+      </ul>
+    </article>
+    <article class="feed-entry">
+      <div class="entry-meta">
+        <time datetime="2026-07-24">July 24, 2026</time>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>5 min read</span>
+      </div>
+
+      <h2 class="entry-title">
+        <a href="/posts/reverse-engineering-the-logitech-z906-remote/">Reverse Engineering the Logitech Z906 Remote</a>
+      </h2>
+      <p class="entry-abstract">I wanted to automate my Logitech Z906 speakers. The direct route into the speaker console looked complicated. The infrared remote was easier. So I captured every button, decoded the protocol, …</p>
+      <ul class="tag-list is-compact" aria-label="Tags">
+        <li><a href="/tags/electronics/" class="tag-link">electronics</a></li>
+        <li><a href="/tags/reverse-engineering/" class="tag-link">reverse-engineering</a></li>
+        <li><a href="/tags/home-automation/" class="tag-link">home-automation</a></li>
+      </ul>
+    </article>
+  </section>
+
+  
+<nav class="pagination" aria-label="Pagination">
+  <div class="pagination-prev">
+    <span class="pagination-link is-disabled" aria-disabled="true">
+      <span aria-hidden="true">&larr;</span> Newer
+    </span>
+  </div>
+
+  <ol class="pagination-pages">
+    <li>
+      <span class="pagination-page is-current" aria-current="page">1</span>
+    </li>
+    <li>
+      <a href="/page/2/" class="pagination-page">2</a>
+    </li>
+    <li>
+      <a href="/page/3/" class="pagination-page">3</a>
+    </li>
+  </ol>
+
+  <div class="pagination-next">
+    <a href="/page/2/" class="pagination-link" rel="next">
+      Older <span aria-hidden="true">&rarr;</span>
+    </a>
+  </div>
+</nav>
+
+</div>
+
+  </main>
+  <footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-colophon">
+      <p class="footer-copyright">&copy; Bartosz Nitka</p>
+      <p class="footer-note">Systems, silicon, hardware repair &amp; coding agents</p>
+    </div>
+    <nav class="footer-nav" aria-label="Footer navigation">
+      <ul class="footer-nav-list">
+        <li><a href="/archives/">Archives</a></li>
+        <li><a href="/series/">Series</a></li>
+        <li><a href="/tags/">Tags</a></li>
+        <li><a href="https://github.com/niteria" rel="me noopener">GitHub</a></li>
+        <li><a href="/index.xml">RSS</a></li>
+      </ul>
+    </nav>
+  </div>
+</footer>
+
+  
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-P5EZCXRPMM"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-P5EZCXRPMM');
+        }
+      </script>
+
+</body>
+</html>

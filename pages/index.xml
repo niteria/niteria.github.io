@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Pages on Bartosz Nitka</title>
+    <link>http://niteria.github.io/pages/</link>
+    <description>Recent content in Pages on Bartosz Nitka</description>
+    <generator>Hugo</generator>
+    <language>en</language>
+    <managingEditor>niteria@gmail.com (Bartosz Nitka)</managingEditor>
+    <webMaster>niteria@gmail.com (Bartosz Nitka)</webMaster>
+    <copyright>&amp;copy; Bartosz Nitka</copyright>
+    <lastBuildDate>Tue, 29 Dec 2026 13:46:49 +0100</lastBuildDate>
+    <atom:link href="http://niteria.github.io/pages/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>M5 MacBook Air on Linux vs macOS 27.2: Beating macOS on Idle and 1080p60 Video</title>
+      <link>http://niteria.github.io/m5-air-power/</link>
+      <pubDate>Tue, 29 Dec 2026 13:46:49 +0100</pubDate><author>niteria@gmail.com (Bartosz Nitka)</author>
+      <guid>http://niteria.github.io/m5-air-power/</guid>
+      <description>Controlled battery benchmarks on the same M5 MacBook Air 13-inch (T8142 / J813) across Stock aurora27, Aurora open PRs, 6 upstream Linux PRs + zero-copy AVD-&amp;gt;DCP NV12 direct scanout, and macOS 27.2: Linux beats macOS on static idle (1.22 W vs 1.54 W bl=0; 2.46 W vs 2.56 W indoor) AND 1080p60 video (2.75 W / 19.4 h, 0 mW GPU vs QuickTime 2.96 W / 18.0 h), sits within 61 mW screen-off (0.300 W vs 0.239 W), and reaches 64.5 mW deep sleep (34.4 days).</description>
+    </item>
+    <item>
+      <title>First 80 hours with M5 Max 128 GB and Glimmer</title>
+      <link>http://niteria.github.io/m5-max-glimmer/</link>
+      <pubDate>Mon, 28 Dec 2026 20:08:19 +0100</pubDate><author>niteria@gmail.com (Bartosz Nitka)</author>
+      <guid>http://niteria.github.io/m5-max-glimmer/</guid>
+      <description>What a local 30B model on a Linux M5 Max 128 GB Mac Studio actually shipped in its first 80 hours: 10 merged GPU-kernel PRs in aurora-lily, 35 Lean 4 formal-proof batches overnight in vane, and full-range 4k-to-1M tok/s receipts.</description>
+    </item>
+  </channel>
+</rss>

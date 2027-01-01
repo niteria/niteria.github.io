@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 326" width="860" height="326" role="img" aria-label="Why Ephemeral Recall Hints Made Turns 50x Slower: Prefix KV Cache Poisoning">
+  <defs>
+    <marker id="arr-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#059669" />
+    </marker>
+    <marker id="arr-bad" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#dc2626" />
+    </marker>
+  </defs>
+
+  <!-- Outer Card -->
+  <rect x="1" y="1" width="858" height="324" rx="12" fill="#ffffff" stroke="#d8dee4" stroke-width="1.2" />
+
+  <!-- Card Header -->
+  <rect x="18" y="15" width="26" height="20" rx="5" fill="#eef1f4" stroke="#d8dee4" stroke-width="1" />
+  <text x="31" y="29" text-anchor="middle" fill="#24292f" font-family='"SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace' font-size="11" font-weight="700">02</text>
+  <text x="54" y="29.5" fill="#1f2328" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Helvetica, Arial, sans-serif' font-size="14" font-weight="700">Prefix-Cache Poisoning — Why Ephemeral Hints Made Turns 50× Slower</text>
+
+  <rect x="656" y="15" width="186" height="20" rx="10" fill="#e6f7f1" stroke="#059669" stroke-width="1" />
+  <text x="749" y="28.5" text-anchor="middle" fill="#047857" font-family='"SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace' font-size="10" font-weight="700">53–62s → 0.58–0.85s</text>
+
+  <!-- TOP PANEL: BEFORE (POISONED) (y=50..174) -->
+  <rect x="18" y="50" width="824" height="122" rx="9" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.2" />
+  <text x="32" y="70" fill="#b91c1c" font-family='"SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace' font-size="10.2" font-weight="700">BEFORE: EPHEMERAL &lt;memory_hints&gt; APPENDED TO LAST MESSAGE</text>
+  <rect x="628" y="58" width="202" height="18" rx="9" fill="#fee2e2" stroke="#dc2626" stroke-width="0.9" />
+  <text x="729" y="70.5" text-anchor="middle" fill="#b91c1c" font-family='"SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace' font-size="9.5" font-weight="700">CACHE MISS · 53–62s PREFILL</text>
+
+  <!-- Turn N -->
+  <text x="32" y="102" fill="#59636e" font-family='"SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace' font-size="10.5" font-weight="700">Turn N</text>
+  <rect x="92" y="84" width="160" height="28" rx="5" fill="#ffffff" stroke="#d0d7de" stroke-width="1" />
+  <text x="172" y="102" text-anchor="middle" fill="#24292f" font-family='"SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace' font-size="10">System Prefix</text>
+  <rect x="256" y="84" width="180" height="28" rx="5" fill="#ffffff" stroke="#d0d7de" stroke-width="1" />
+  <text x="346" y="102" text-anchor="middle" fill="#24292f" font-family='"SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace' font-size="10">History (Msg 1…N-1)</text>
+  <rect x="440" y="84" width="84" height="28" rx="5" fill="#ffffff" stroke="#d0d7de" stroke-width="1" />
+  <text x="482" y="102" text-anchor="middle" fill="#24292f" font-family='"SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace' font-size="10">Msg N</text>
+  <rect x="528" y="84" width="136" height="28" rx="5" fill="#fee2e2" stroke="#dc2626" stroke-width="1.3" stroke-dasharray="4 2.5" />
+  <text x="596" y="102" text-anchor="middle" fill="#b91c1c" font-family='"SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace' font-size="9.8" font-weight="700">+ &lt;memory_hints&gt;</text>
+
+  <!-- Turn N+1 -->
+  <text x="32" y="143" fill="#59636e" font-family='"SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace' font-size="10.5" font-weight="700">Turn N+1</text>
+  <rect x="92" y="125" width="160" height="28" rx="5" fill="#ffffff" stroke="#d0d7de" stroke-width="1" />
+  <text x="172" y="143" text-anchor="middle" fill="#24292f" font-family='"SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace' font-size="10">System Prefix</text>
+  <rect x="256" y="125" width="180" height="28" rx="5" fill="#ffffff" stroke="#d0d7de" stroke-width="1" />
+  <text x="346" y="143" text-anchor="middle" fill="#24292f" font-family='"SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace' font-size="10">History (Msg 1…N-1)</text>
+  <rect x="440" y="125" width="84" height="28" rx="5" fill="#ffffff" stroke="#d0d7de" stroke-width="1" />
+  <text x="482" y="143" text-anchor="middle" fill="#24292f" font-family='"SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace' font-size="10">Msg N</text>
+  <rect x="528" y="125" width="104" height="28" rx="5" fill="#fee2e2" stroke="#dc2626" stroke-width="1.4" />
+  <text x="580" y="143" text-anchor="middle" fill="#b91c1c" font-family='"SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace' font-size="9.8" font-weight="700">Asst N (clean)</text>
+  <rect x="636" y="125" width="76" height="28" rx="5" fill="#fee2e2" stroke="#dc2626" stroke-width="1.2" />
+  <text x="674" y="143" text-anchor="middle" fill="#b91c1c" font-family='"SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace' font-size="9.8">Msg N+1</text>
+  <rect x="716" y="125" width="114" height="28" rx="5" fill="#fee2e2" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="4 2.5" />
+  <text x="773" y="143" text-anchor="middle" fill="#b91c1c" font-family='"SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace' font-size="9.5">+ &lt;hints&gt;</text>
+
+  <!-- Divergence marker -->
+  <line x1="526" y1="80" x2="526" y2="165" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="3 2" />
+  <text x="534" y="165" fill="#b91c1c" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Helvetica, Arial, sans-serif' font-size="10" font-weight="700">← Prefix diverges: hints vanished, invalidating checkpoint</text>
+
+  <!-- BOTTOM PANEL: AFTER (APPEND-ONLY) (y=186..310) -->
+  <rect x="18" y="186" width="824" height="122" rx="9" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.2" />
+  <text x="32" y="206" fill="#047857" font-family='"SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace' font-size="10.2" font-weight="700">AFTER: RECALL HINTS OFF + EXPLICIT TOOL CALLS (STRICTLY APPEND-ONLY)</text>
+  <rect x="616" y="194" width="214" height="18" rx="9" fill="#d1fae5" stroke="#059669" stroke-width="0.9" />
+  <text x="723" y="206.5" text-anchor="middle" fill="#047857" font-family='"SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace' font-size="9.5" font-weight="700">CACHE HIT · 0.58–0.85s PREFILL</text>
+
+  <!-- Turn N -->
+  <text x="32" y="238" fill="#59636e" font-family='"SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace' font-size="10.5" font-weight="700">Turn N</text>
+  <rect x="92" y="220" width="160" height="28" rx="5" fill="#d1fae5" stroke="#059669" stroke-width="1.1" />
+  <text x="172" y="238" text-anchor="middle" fill="#065f46" font-family='"SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace' font-size="10">System Prefix</text>
+  <rect x="256" y="220" width="180" height="28" rx="5" fill="#d1fae5" stroke="#059669" stroke-width="1.1" />
+  <text x="346" y="238" text-anchor="middle" fill="#065f46" font-family='"SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace' font-size="10">History (Msg 1…N-1)</text>
+  <rect x="440" y="220" width="84" height="28" rx="5" fill="#d1fae5" stroke="#059669" stroke-width="1.1" />
+  <text x="482" y="238" text-anchor="middle" fill="#065f46" font-family='"SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace' font-size="10">Msg N</text>
+
+  <!-- Turn N+1 -->
+  <text x="32" y="279" fill="#59636e" font-family='"SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace' font-size="10.5" font-weight="700">Turn N+1</text>
+  <rect x="92" y="261" width="160" height="28" rx="5" fill="#d1fae5" stroke="#059669" stroke-width="1.1" />
+  <text x="172" y="279" text-anchor="middle" fill="#065f46" font-family='"SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace' font-size="10">System Prefix</text>
+  <rect x="256" y="261" width="180" height="28" rx="5" fill="#d1fae5" stroke="#059669" stroke-width="1.1" />
+  <text x="346" y="279" text-anchor="middle" fill="#065f46" font-family='"SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace' font-size="10">History (Msg 1…N-1)</text>
+  <rect x="440" y="261" width="84" height="28" rx="5" fill="#d1fae5" stroke="#059669" stroke-width="1.1" />
+  <text x="482" y="279" text-anchor="middle" fill="#065f46" font-family='"SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace' font-size="10">Msg N</text>
+  <rect x="528" y="261" width="110" height="28" rx="5" fill="#eef3ff" stroke="#2563eb" stroke-width="1.3" />
+  <text x="583" y="279" text-anchor="middle" fill="#1d4ed8" font-family='"SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace' font-size="9.8" font-weight="700">Asst N (delta)</text>
+  <rect x="642" y="261" width="188" height="28" rx="5" fill="#eef3ff" stroke="#2563eb" stroke-width="1.3" />
+  <text x="736" y="279" text-anchor="middle" fill="#1d4ed8" font-family='"SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace' font-size="9.8" font-weight="700">Tool Result / Msg N+1</text>
+
+  <!-- Cache hit annotation -->
+  <line x1="526" y1="216" x2="526" y2="300" stroke="#059669" stroke-width="1.8" />
+  <text x="308" y="301" text-anchor="middle" fill="#047857" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Helvetica, Arial, sans-serif' font-size="10.2" font-weight="700">Identical token prefix reused from KV cache</text>
+  <text x="678" y="301" text-anchor="middle" fill="#1d4ed8" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Helvetica, Arial, sans-serif' font-size="10.2" font-weight="700">Only new tokens prefilled</text>
+</svg>

@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><title>That One Time It Was Glibc — Bartosz Nitka</title>
+  <meta name="description" content="Four years after the compiler was wrong, almost to the day, it was glibc. And glibc had already fixed it, four years earlier.">
+  <meta name="author" content="Bartosz Nitka">
+  <link rel="canonical" href="http://niteria.github.io/posts/that-one-time-it-was-glibc/">
+  <meta property="og:site_name" content="Bartosz Nitka">
+  <meta property="og:title" content="That One Time It Was Glibc">
+  <meta property="og:description" content="Four years after the compiler was wrong, almost to the day, it was glibc. And glibc had already fixed it, four years earlier.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="http://niteria.github.io/posts/that-one-time-it-was-glibc/">
+  <meta property="article:published_time" content="2026-07-22T04:13:49&#43;02:00">
+  <link rel="alternate" type="application/rss+xml" href="/index.xml" title="Bartosz Nitka">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23F9F9F6' stroke='%23E1E3DD' stroke-width='1.5'/%3E%3Crect x='5' y='5' width='22' height='2.2' fill='%23234678'/%3E%3Ctext x='16' y='24' text-anchor='middle' font-family='Georgia,serif' font-size='17' font-weight='600' fill='%2316181A'%3EB%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400;1,8..60,500&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/stone-monograph.min.772267e6c8a496f3160709223b235c36300a2b1c21d25c54433f22a24182296e.css" integrity="sha256-dyJn5siklvMWBwkiOyNcNjAKKxwh0lxUQz8iokGCKW4=">
+</head>
+
+<body class="is-page section-posts">
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header">
+  <div class="header-inner">
+    <div class="header-brand">
+      <a href="/" class="header-title">Bartosz Nitka</a>
+      <p class="header-subtitle">Systems, silicon, hardware repair &amp; coding agents</p>
+    </div>
+    <nav class="header-nav" aria-label="Primary navigation">
+      <ul class="header-nav-list"><li>
+            <a href="/" class="header-nav-link is-active" aria-current="page">Writing</a>
+          </li><li>
+            <a href="/pages/" class="header-nav-link">Pages</a>
+          </li><li>
+            <a href="/archives/" class="header-nav-link">Archives</a>
+          </li>
+        <li>
+          <a href="/index.xml" class="header-nav-link header-rss" title="RSS Feed" aria-label="RSS Feed">RSS</a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+  <main id="content" class="site-main">
+    <article class="editorial-article">
+  <div class="reading-column">
+
+    <header class="article-header">
+      <div class="article-meta-line">
+        <time datetime="2026-07-22">July 22, 2026</time>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>8 min read</span>
+      </div>
+
+      <h1 class="article-title">That One Time It Was Glibc</h1>
+      <ul class="tag-list" aria-label="Tags">
+        <li><a href="/tags/glibc/" class="tag-link">glibc</a></li>
+        <li><a href="/tags/debugging/" class="tag-link">debugging</a></li>
+        <li><a href="/tags/software-engineering/" class="tag-link">software-engineering</a></li>
+      </ul>
+    </header>
+
+    <div class="prose">
+      <aside class="clanker-note" aria-label="How this post was written">
+  <p class="clanker-note-body"><span class="clanker-note-label">How this post was written:</span> The experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See <a href="http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/">my series on working with clankers</a>.</p>
+</aside>
+
+<p>Four years after <a href="http://niteria.github.io/posts/the-compiler-is-wrong/">the compiler was wrong</a>, almost to the day, it was glibc.
+And glibc had already fixed it, four years earlier.</p>
+<h1 id="loading-haskell-with-the-system-linker">Loading Haskell with the system linker</h1>
+<p>By then <a href="https://engineering.fb.com/2015/06/26/security/fighting-spam-with-haskell/">Sigma</a> was a C++ server that loaded Haskell code, and the Haskell code called back into the server&rsquo;s C++ routines.
+The Haskell code changed hundreds of times a day, so the server loaded each new version while it was running and dropped the old one once nothing referred to it.
+Jon Coens <a href="https://simonmar.github.io/posts/2017-10-17-hotswapping-haskell.html">described how that worked</a> in October 2017.
+The &ldquo;shared objects&rdquo; it loaded were really object files, loaded by GHC&rsquo;s own linker, and they could only go into the lower 2 GB of memory:</p>
+<blockquote>
+<p>We&rsquo;ve already made a few improvements to the GHCi linker to reduce the impact of these problems, but we&rsquo;re running out of options.</p>
+<p>Ideally we&rsquo;d switch to using true shared objects (built with -fPIC) to remove this limitation.</p>
+</blockquote>
+<p>In December 2017 I was working on that, in Facebook&rsquo;s fork of GHC.
+I was adding two functions to GHC&rsquo;s runtime, <a href="https://github.com/facebook/ghc/blob/21edefc4a378fc7c6b9db9615b93a27807fdf4c0/rts/Linker.c#L7490"><code>loadNativeObj</code> and <code>unloadNativeObj</code></a>.
+They load a shared object with Haskell code using the system linker, and have GHC call <code>dlclose()</code> once the code is no longer referenced from the heap.
+With the system linker, the shared object can be loaded outside the low memory region, and its DWARF sections are loaded in a way that <code>perf</code> understands.</p>
+<p>The change lived in Facebook&rsquo;s fork until 2020, when Ray Shih <a href="https://gitlab.haskell.org/ghc/ghc/-/commit/2782487f5f6ad9df4dc8725226a47f07fec77f9f">upstreamed it</a> with the line &ldquo;This change is originally written by niteria&rdquo;.</p>
+<h1 id="who-is-being-loaded">Who is being loaded</h1>
+<p>A Haskell library can export functions to C, which is how a C++ server calls into it.
+When such a library is loaded, its constructors hand the runtime a stable pointer for each of them, through <code>foreignExportStablePtr</code>.
+The runtime has to free those stable pointers when the library is unloaded, so it has to know which library they came from.
+The constructors don&rsquo;t say.
+They do run inside <code>dlopen</code>, so the runtime leaves itself a note before it calls <code>dlopen</code>, and takes the note away afterwards:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-c" data-lang="c"><span class="line"><span class="cl">   <span class="n">ForeignExportStablePtr</span> <span class="o">*</span><span class="n">fe_sptr</span> <span class="o">=</span> <span class="nb">NULL</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">   <span class="n">loading_fe_stable_ptr</span> <span class="o">=</span> <span class="o">&amp;</span><span class="n">fe_sptr</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">   <span class="c1">// dlopen will run foreignExportStablePtr adding StablePtrs from this DLL
+</span></span></span><span class="line"><span class="cl">   <span class="c1">// to fe_sptr
+</span></span></span><span class="line"><span class="cl">   <span class="n">hdl</span> <span class="o">=</span> <span class="nf">dlopen</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">RTLD_NOW</span><span class="o">|</span><span class="n">RTLD_LOCAL</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">   <span class="n">loading_fe_stable_ptr</span> <span class="o">=</span> <span class="nb">NULL</span><span class="p">;</span>
+</span></span></code></pre></div><p>The note is a static variable in the same file, and <code>foreignExportStablePtr</code> reads it:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-c" data-lang="c"><span class="line"><span class="cl"><span class="k">static</span> <span class="n">ForeignExportStablePtr</span> <span class="o">**</span><span class="n">loading_fe_stable_ptr</span> <span class="o">=</span> <span class="nb">NULL</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="n">StgStablePtr</span> <span class="nf">foreignExportStablePtr</span> <span class="p">(</span><span class="n">StgPtr</span> <span class="n">p</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="p">...</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="n">loading_fe_stable_ptr</span> <span class="o">!=</span> <span class="nb">NULL</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="n">fe_sptr</span> <span class="o">=</span> <span class="nf">stgMallocBytes</span><span class="p">(</span><span class="k">sizeof</span><span class="p">(</span><span class="n">ForeignExportStablePtr</span><span class="p">),</span>
+</span></span><span class="line"><span class="cl">                                 <span class="s">&#34;foreignExportStablePtr&#34;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">        <span class="n">fe_sptr</span><span class="o">-&gt;</span><span class="n">stable_ptr</span> <span class="o">=</span> <span class="n">sptr</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">        <span class="n">fe_sptr</span><span class="o">-&gt;</span><span class="n">next</span> <span class="o">=</span> <span class="o">*</span><span class="n">loading_fe_stable_ptr</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">        <span class="o">*</span><span class="n">loading_fe_stable_ptr</span> <span class="o">=</span> <span class="n">fe_sptr</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="p">...</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre></div><h1 id="it-never-unloaded">It never unloaded</h1>
+<p>I think the visible symptom was that the Haskell code never unloaded.
+The write-up has a name for objects that don&rsquo;t unload, &ldquo;sticky shared objects&rdquo;, and it says where that ends:</p>
+<blockquote>
+<p>Eventually so many shared objects are linked at once that the process runs out of space to load in a new object, stalling all updates until the process is restarted.</p>
+</blockquote>
+<p>I can&rsquo;t run that setup any more, so I had a clanker rebuild the situation in three small files.
+The first stands in for the runtime&rsquo;s table of stable pointers:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-c" data-lang="c"><span class="line"><span class="cl"><span class="cm">/* Stands in for the runtime&#39;s stable pointer table. */</span>
+</span></span><span class="line"><span class="cl"><span class="k">static</span> <span class="kt">int</span> <span class="n">live</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="kt">void</span> <span class="nf">table_add</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span> <span class="p">{</span> <span class="n">live</span><span class="o">++</span><span class="p">;</span> <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="kt">void</span> <span class="nf">table_free</span><span class="p">(</span><span class="kt">int</span> <span class="n">n</span><span class="p">)</span> <span class="p">{</span> <span class="n">live</span> <span class="o">-=</span> <span class="n">n</span><span class="p">;</span> <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="kt">int</span> <span class="nf">table_live</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span> <span class="p">{</span> <span class="k">return</span> <span class="n">live</span><span class="p">;</span> <span class="p">}</span>
+</span></span></code></pre></div><p>The second is the runtime&rsquo;s linker.
+It leaves the note, loads the library, and closes it again once nothing that the library registered is left:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-c" data-lang="c"><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;stdio.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="cp">#ifdef OLD_GLIBC
+</span></span></span><span class="line"><span class="cl"><span class="cm">/* &lt;dlfcn.h&gt; before glibc 2.19, with the __THROW macro expanded. */</span>
+</span></span><span class="line"><span class="cl"><span class="k">extern</span> <span class="kt">void</span> <span class="o">*</span><span class="nf">dlopen</span><span class="p">(</span><span class="k">const</span> <span class="kt">char</span> <span class="o">*</span><span class="n">file</span><span class="p">,</span> <span class="kt">int</span> <span class="n">mode</span><span class="p">)</span> <span class="nf">__attribute__</span><span class="p">((</span><span class="n">nothrow</span><span class="p">,</span> <span class="n">leaf</span><span class="p">));</span>
+</span></span><span class="line"><span class="cl"><span class="k">extern</span> <span class="kt">int</span> <span class="nf">dlclose</span><span class="p">(</span><span class="kt">void</span> <span class="o">*</span><span class="n">handle</span><span class="p">)</span> <span class="nf">__attribute__</span><span class="p">((</span><span class="n">nothrow</span><span class="p">,</span> <span class="n">leaf</span><span class="p">));</span>
+</span></span><span class="line"><span class="cl"><span class="cp">#define RTLD_NOW 2
+</span></span></span><span class="line"><span class="cl"><span class="cp">#else
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;dlfcn.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#endif
+</span></span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="cp">#ifndef QUALIFIER
+</span></span></span><span class="line"><span class="cl"><span class="cp">#define QUALIFIER
+</span></span></span><span class="line"><span class="cl"><span class="cp">#endif
+</span></span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kt">void</span> <span class="nf">table_add</span><span class="p">(</span><span class="kt">void</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl"><span class="kt">void</span> <span class="nf">table_free</span><span class="p">(</span><span class="kt">int</span> <span class="n">n</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl"><span class="kt">int</span> <span class="nf">table_live</span><span class="p">(</span><span class="kt">void</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="cm">/* While a library is being loaded, its registrations are counted here. */</span>
+</span></span><span class="line"><span class="cl"><span class="k">static</span> <span class="kt">int</span> <span class="o">*</span><span class="n">QUALIFIER</span> <span class="n">loading</span> <span class="o">=</span> <span class="nb">NULL</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="cm">/* Called from the constructors of the library. */</span>
+</span></span><span class="line"><span class="cl"><span class="kt">void</span> <span class="nf">report</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="nf">table_add</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl">  <span class="k">if</span> <span class="p">(</span><span class="n">loading</span> <span class="o">!=</span> <span class="nb">NULL</span><span class="p">)</span> <span class="p">(</span><span class="o">*</span><span class="n">loading</span><span class="p">)</span><span class="o">++</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kt">int</span> <span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="k">for</span> <span class="p">(</span><span class="kt">int</span> <span class="n">round</span> <span class="o">=</span> <span class="mi">1</span><span class="p">;</span> <span class="n">round</span> <span class="o">&lt;=</span> <span class="mi">3</span><span class="p">;</span> <span class="n">round</span><span class="o">++</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">int</span> <span class="n">mine</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="n">loading</span> <span class="o">=</span> <span class="o">&amp;</span><span class="n">mine</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">void</span> <span class="o">*</span><span class="n">handle</span> <span class="o">=</span> <span class="nf">dlopen</span><span class="p">(</span><span class="s">&#34;./libplugin.so&#34;</span><span class="p">,</span> <span class="n">RTLD_NOW</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="n">loading</span> <span class="o">=</span> <span class="nb">NULL</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="cm">/* Unload: free what the library registered, and close it once
+</span></span></span><span class="line"><span class="cl"><span class="cm">       nothing refers to it any more. */</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">table_free</span><span class="p">(</span><span class="n">mine</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="nf">table_live</span><span class="p">()</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">      <span class="nf">dlclose</span><span class="p">(</span><span class="n">handle</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">      <span class="nf">printf</span><span class="p">(</span><span class="s">&#34;round %d: closed</span><span class="se">\n</span><span class="s">&#34;</span><span class="p">,</span> <span class="n">round</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span> <span class="k">else</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">      <span class="nf">printf</span><span class="p">(</span><span class="s">&#34;round %d: still in use</span><span class="se">\n</span><span class="s">&#34;</span><span class="p">,</span> <span class="n">round</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">  <span class="p">}</span>
+</span></span><span class="line"><span class="cl">  <span class="nf">puts</span><span class="p">(</span><span class="s">&#34;exiting&#34;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">  <span class="k">return</span> <span class="mi">0</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre></div><p>The third is a C++ library with one static object:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-cpp" data-lang="cpp"><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;cstdio&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">extern</span> <span class="s">&#34;C&#34;</span> <span class="kt">void</span> <span class="n">report</span><span class="p">(</span><span class="kt">void</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">struct</span> <span class="nc">Registration</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="n">Registration</span><span class="p">()</span> <span class="p">{</span> <span class="n">puts</span><span class="p">(</span><span class="s">&#34;  constructor&#34;</span><span class="p">);</span> <span class="n">report</span><span class="p">();</span> <span class="p">}</span>
+</span></span><span class="line"><span class="cl">  <span class="o">~</span><span class="n">Registration</span><span class="p">()</span> <span class="p">{</span> <span class="n">puts</span><span class="p">(</span><span class="s">&#34;  destructor&#34;</span><span class="p">);</span> <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="p">};</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">static</span> <span class="n">Registration</span> <span class="n">registration</span><span class="p">;</span>
+</span></span></code></pre></div><p><code>OLD_GLIBC</code> selects the declaration of <code>dlopen</code> that glibc had at the time.</p>
+<pre tabindex="0"><code>$ g++ -shared -fPIC plugin.cpp -o libplugin.so
+$ gcc -O2 -DOLD_GLIBC -rdynamic host.c table.c -ldl -o host &amp;&amp; ./host
+  constructor
+round 1: still in use
+round 2: still in use
+round 3: still in use
+exiting
+  destructor
+</code></pre><p>Three rounds of loading and unloading, and the library is never closed.
+The registration from the constructor never shows up in <code>mine</code>, so the host never frees it, and the library always looks as if it were still in use.
+Its constructor runs once, because <code>dlopen</code> doesn&rsquo;t run the constructors of a library that is still loaded.
+Its destructor only runs when the program exits.</p>
+<h1 id="the-assignment-that-wasnt-there">The assignment that wasn&rsquo;t there</h1>
+<p>It is a miserable kind of bug to chase.
+It goes away without optimization.
+It also goes away if you put an <code>fprintf</code> between the assignment and the call to see what is going on.</p>
+<p>I read the disassembly.
+This is the call to <code>dlopen</code> in the optimized <code>main</code>:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-asm" data-lang="asm"><span class="line"><span class="cl">	<span class="nf">movl</span>	<span class="no">$2</span><span class="p">,</span> <span class="nv">%esi</span>
+</span></span><span class="line"><span class="cl">	<span class="nf">leaq</span>	<span class="no">.LC0</span><span class="p">(</span><span class="nv">%rip</span><span class="p">),</span> <span class="nv">%rdi</span>
+</span></span><span class="line"><span class="cl">	<span class="nf">call</span>	<span class="no">dlopen@PLT</span>
+</span></span><span class="line"><span class="cl">	<span class="nf">xorl</span>	<span class="nv">%edi</span><span class="p">,</span> <span class="nv">%edi</span>
+</span></span><span class="line"><span class="cl">	<span class="nf">movq</span>	<span class="no">$0</span><span class="p">,</span> <span class="no">loading</span><span class="p">(</span><span class="nv">%rip</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">	<span class="nf">movq</span>	<span class="nv">%rax</span><span class="p">,</span> <span class="nv">%r12</span>
+</span></span><span class="line"><span class="cl">	<span class="nf">call</span>	<span class="no">table_free@PLT</span>
+</span></span></code></pre></div><p>The note is never left.
+The only write to <code>loading</code> is the one after the call, and the count passed to <code>table_free</code> is a constant zero.</p>
+<h1 id="a-leaf-that-calls-back">A leaf that calls back</h1>
+<p><code>dlopen</code> comes from glibc.
+From version 2.15 to version 2.18, glibc declared it like this:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-c" data-lang="c"><span class="line"><span class="cl"><span class="k">extern</span> <span class="kt">void</span> <span class="o">*</span><span class="nf">dlopen</span> <span class="p">(</span><span class="k">const</span> <span class="kt">char</span> <span class="o">*</span><span class="n">__file</span><span class="p">,</span> <span class="kt">int</span> <span class="n">__mode</span><span class="p">)</span> <span class="n">__THROW</span><span class="p">;</span>
+</span></span></code></pre></div><p><code>__THROW</code> looks as if it were about exceptions.
+In those versions it also said <code>leaf</code>:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-c" data-lang="c"><span class="line"><span class="cl"><span class="cp"># define __LEAF , __leaf__
+</span></span></span><span class="line"><span class="cl"><span class="cp"># define __THROW	__attribute__ ((__nothrow__ __LEAF))
+</span></span></span></code></pre></div><p>This is what <code>leaf</code> promises, according to <a href="https://gcc.gnu.org/onlinedocs/gcc-4.8.5/gcc/Function-Attributes.html">GCC&rsquo;s manual</a>:</p>
+<blockquote>
+<p>Calls to external functions with this attribute must return to the current compilation unit only by return or by exception handling.
+In particular, leaf functions are not allowed to call callback function passed to it from the current compilation unit or directly call functions exported by the unit or longjmp into the unit.</p>
+</blockquote>
+<p>And this is what the compiler does with the promise:</p>
+<blockquote>
+<p>The compiler takes the hint that any data not escaping the current compilation unit can not be used or modified by the leaf function.</p>
+</blockquote>
+<p><code>dlopen</code> breaks that promise whenever a constructor of the library it loads calls back into the file that called <code>dlopen</code>.
+Ours did.
+So GCC took the hint.
+The note is a static variable, a leaf function can&rsquo;t read it, and it is overwritten right after the call.
+That makes the first assignment dead, and GCC removed it.
+The constructors ran, found no note, and recorded nothing.</p>
+<p>The stable pointers were still created, and the exported functions don&rsquo;t go through them, so the Haskell code ran as usual.
+The only thing missing was the record of which library they belonged to, and that only matters when the library is unloaded.
+Then none of them are freed, and a stable pointer that is never freed is a reference into the library that never goes away.</p>
+<p>The <code>fprintf</code> brought it back because <code>fprintf</code> is not a leaf function, so the compiler has to assume it might read the note.</p>
+<p>With the declaration glibc has today, the note is written before the call and the count is read back after it:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-asm" data-lang="asm"><span class="line"><span class="cl">	<span class="nf">movl</span>	<span class="no">$0</span><span class="p">,</span> <span class="p">-</span><span class="mi">36</span><span class="p">(</span><span class="nv">%rbp</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">	<span class="nf">movq</span>	<span class="nv">%r13</span><span class="p">,</span> <span class="no">loading</span><span class="p">(</span><span class="nv">%rip</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">	<span class="nf">call</span>	<span class="no">dlopen@PLT</span>
+</span></span><span class="line"><span class="cl">	<span class="nf">movl</span>	<span class="p">-</span><span class="mi">36</span><span class="p">(</span><span class="nv">%rbp</span><span class="p">),</span> <span class="nv">%edi</span>
+</span></span><span class="line"><span class="cl">	<span class="nf">movq</span>	<span class="no">$0</span><span class="p">,</span> <span class="no">loading</span><span class="p">(</span><span class="nv">%rip</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">	<span class="nf">movq</span>	<span class="nv">%rax</span><span class="p">,</span> <span class="nv">%r12</span>
+</span></span><span class="line"><span class="cl">	<span class="nf">call</span>	<span class="no">table_free@PLT</span>
+</span></span></code></pre></div><p>And the program does what it should:</p>
+<pre tabindex="0"><code>$ gcc -O2 -rdynamic host.c table.c -ldl -o host &amp;&amp; ./host
+  constructor
+  destructor
+round 1: closed
+  constructor
+  destructor
+round 2: closed
+  constructor
+  destructor
+round 3: closed
+exiting
+</code></pre><p>GCC 4.8.5 behaves the same as today&rsquo;s GCC, with either declaration.</p>
+<h1 id="fixed-four-years-ago">Fixed four years ago</h1>
+<p>glibc had fixed this in August 2013.
+Mike Frysinger&rsquo;s <a href="https://sourceware.org/legacy-ml/libc-alpha/2013-08/msg00465.html">patch</a> says why:</p>
+<blockquote>
+<p>Since the dlopen funcs might invoke a constructor that is in the same compilation unit as the caller, we cannot mark them as leaf funcs.</p>
+</blockquote>
+<p>It went into glibc 2.19, which came out in February 2014.
+The glibc we were building against was older than that.</p>
+<p>So the workaround went into <a href="https://github.com/facebook/ghc/blob/21edefc4a378fc7c6b9db9615b93a27807fdf4c0/rts/Linker.c#L1473">my change</a>, as one word and a comment:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-c" data-lang="c"><span class="line"><span class="cl"><span class="c1">// volatile works around
+</span></span></span><span class="line"><span class="cl"><span class="c1">// https://sourceware.org/ml/libc-alpha/2013-08/msg00465.html
+</span></span></span><span class="line"><span class="cl"><span class="k">static</span> <span class="n">ForeignExportStablePtr</span> <span class="o">**</span> <span class="k">volatile</span> <span class="n">loading_fe_stable_ptr</span> <span class="o">=</span> <span class="nb">NULL</span><span class="p">;</span>
+</span></span></code></pre></div><p>GCC&rsquo;s manual recommends the same thing for the one such case it mentions, a signal handler that uses static variables:</p>
+<blockquote>
+<p>The only compliant way to write such a signal handler is to declare such variables volatile.</p>
+</blockquote>
+<p>In the small program it is <code>-DQUALIFIER=volatile</code>.
+With it, the old declaration gives the same three constructors and three destructors as today&rsquo;s.</p>
+    </div>
+    <nav class="article-pager" aria-label="Adjacent posts">
+      <div class="pager-slot pager-prev">
+        <span class="pager-label">&larr; Previous</span>
+        <a href="/posts/what-would-you-do-if-you-werent-afraid/" class="pager-title">What Would You Do if You Weren&#39;t Afraid?</a>
+      </div>
+      <div class="pager-slot pager-next">
+        <span class="pager-label">Next &rarr;</span>
+        <a href="/posts/a-picture-is-worth-1024-words/" class="pager-title">A Picture Is Worth 1024³ WORDs</a>
+      </div>
+    </nav>
+  </div>
+</article>
+
+  </main>
+  <footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-colophon">
+      <p class="footer-copyright">&copy; Bartosz Nitka</p>
+      <p class="footer-note">Systems, silicon, hardware repair &amp; coding agents</p>
+    </div>
+    <nav class="footer-nav" aria-label="Footer navigation">
+      <ul class="footer-nav-list">
+        <li><a href="/archives/">Archives</a></li>
+        <li><a href="/series/">Series</a></li>
+        <li><a href="/tags/">Tags</a></li>
+        <li><a href="https://github.com/niteria" rel="me noopener">GitHub</a></li>
+        <li><a href="/index.xml">RSS</a></li>
+      </ul>
+    </nav>
+  </div>
+</footer>
+
+  
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-P5EZCXRPMM"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-P5EZCXRPMM');
+        }
+      </script>
+
+</body>
+</html>

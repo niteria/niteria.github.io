@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><title>Quick Haskell Trick — Bartosz Nitka</title>
+  <meta name="description" content="The Haskell REPL (Read Print Eval Loop) - GHC interpreter, ghci invoked with: or: or: or: is an environment enabling fast iteration. You can test a particular function and that’s …">
+  <meta name="author" content="Bartosz Nitka">
+  <link rel="canonical" href="http://niteria.github.io/posts/quick-haskell-trick/">
+  <meta property="og:site_name" content="Bartosz Nitka">
+  <meta property="og:title" content="Quick Haskell Trick">
+  <meta property="og:description" content="The Haskell REPL (Read Print Eval Loop) - GHC interpreter, ghci invoked with: or: or: or: is an environment enabling fast iteration. You can test a particular function and that’s …">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="http://niteria.github.io/posts/quick-haskell-trick/">
+  <meta property="article:published_time" content="2020-05-04T01:03:09&#43;02:00">
+  <link rel="alternate" type="application/rss+xml" href="/index.xml" title="Bartosz Nitka">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23F9F9F6' stroke='%23E1E3DD' stroke-width='1.5'/%3E%3Crect x='5' y='5' width='22' height='2.2' fill='%23234678'/%3E%3Ctext x='16' y='24' text-anchor='middle' font-family='Georgia,serif' font-size='17' font-weight='600' fill='%2316181A'%3EB%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400;1,8..60,500&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/stone-monograph.min.772267e6c8a496f3160709223b235c36300a2b1c21d25c54433f22a24182296e.css" integrity="sha256-dyJn5siklvMWBwkiOyNcNjAKKxwh0lxUQz8iokGCKW4=">
+</head>
+
+<body class="is-page section-posts">
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header">
+  <div class="header-inner">
+    <div class="header-brand">
+      <a href="/" class="header-title">Bartosz Nitka</a>
+      <p class="header-subtitle">Systems, silicon, hardware repair &amp; coding agents</p>
+    </div>
+    <nav class="header-nav" aria-label="Primary navigation">
+      <ul class="header-nav-list"><li>
+            <a href="/" class="header-nav-link is-active" aria-current="page">Writing</a>
+          </li><li>
+            <a href="/pages/" class="header-nav-link">Pages</a>
+          </li><li>
+            <a href="/archives/" class="header-nav-link">Archives</a>
+          </li>
+        <li>
+          <a href="/index.xml" class="header-nav-link header-rss" title="RSS Feed" aria-label="RSS Feed">RSS</a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+  <main id="content" class="site-main">
+    <article class="editorial-article">
+  <div class="reading-column">
+
+    <header class="article-header">
+      <div class="article-meta-line">
+        <time datetime="2020-05-04">May 4, 2020</time>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>1 min read</span>
+      </div>
+
+      <h1 class="article-title">Quick Haskell Trick</h1>
+      <ul class="tag-list" aria-label="Tags">
+        <li><a href="/tags/haskell/" class="tag-link">haskell</a></li>
+        <li><a href="/tags/ghci/" class="tag-link">ghci</a></li>
+        <li><a href="/tags/short-iteration/" class="tag-link">short-iteration</a></li>
+      </ul>
+    </header>
+
+    <div class="prose">
+      <p>The Haskell REPL (Read Print Eval Loop) - GHC interpreter, <code>ghci</code> invoked with:</p>
+<pre tabindex="0"><code>$ ghci
+</code></pre><p>or:</p>
+<pre tabindex="0"><code>$ stack repl
+</code></pre><p>or:</p>
+<pre tabindex="0"><code>$ cabal new-repl 
+</code></pre><p>or:</p>
+<pre tabindex="0"><code>$ cabal repl
+</code></pre><p>is an environment enabling fast iteration.</p>
+<p>You can test a particular function and that&rsquo;s cool and all, but you can
+also run an entire program in the interpreter.
+You do that with:</p>
+<pre tabindex="0"><code>ghci&gt; :main
+</code></pre><p>or</p>
+<pre tabindex="0"><code>ghci&gt; main
+</code></pre><p>The flow is as follows:</p>
+<ol>
+<li>You make some changes in your editor</li>
+</ol>
+<ul>
+<li>You <code>:r</code> or <code>:reload</code></li>
+<li>You make some more changes to make it compile</li>
+<li>You <code>:r</code> again</li>
+<li>You run <code>:main</code> to play around with your program</li>
+<li>You <code>Ctrl-C</code> to kill the program</li>
+<li>Go back to step one</li>
+</ul>
+<p>What&rsquo;s a little inefficient is that to run your new version of a program you
+have to issue two commands: <code>:r</code> and <code>:main</code>.</p>
+<p>We can do better though, <code>ghci</code> lets you define your custom commands.
+Here&rsquo;s the incantation:</p>
+<pre tabindex="0"><code>ghci&gt; :def g \_ -&gt; return &#34;:r\n:main&#34;
+</code></pre><p>Now you can just:</p>
+<pre tabindex="0"><code>ghci&gt; :g
+</code></pre><p>and it will <code>:reload</code> and run <code>:main</code> for you.</p>
+<p>It&rsquo;s not smart enough to understand when <code>:reload</code> fails, but that&rsquo;s OK because
+if <code>:reload</code> fails there&rsquo;s no <code>main</code> and <code>:main</code> fails as well.</p>
+
+    </div>
+    <nav class="article-pager" aria-label="Adjacent posts">
+      <div class="pager-slot pager-prev">
+        <span class="pager-label">&larr; Previous</span>
+        <a href="/posts/fixing-yakuake-shift-tab/" class="pager-title">Fixing Yakuake Shift&#43;Tab</a>
+      </div>
+      <div class="pager-slot pager-next">
+        <span class="pager-label">Next &rarr;</span>
+        <a href="/posts/nix-notes-overriding-haskell-packages/" class="pager-title">Nix Notes: Overriding Haskell Packages</a>
+      </div>
+    </nav>
+  </div>
+</article>
+
+  </main>
+  <footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-colophon">
+      <p class="footer-copyright">&copy; Bartosz Nitka</p>
+      <p class="footer-note">Systems, silicon, hardware repair &amp; coding agents</p>
+    </div>
+    <nav class="footer-nav" aria-label="Footer navigation">
+      <ul class="footer-nav-list">
+        <li><a href="/archives/">Archives</a></li>
+        <li><a href="/series/">Series</a></li>
+        <li><a href="/tags/">Tags</a></li>
+        <li><a href="https://github.com/niteria" rel="me noopener">GitHub</a></li>
+        <li><a href="/index.xml">RSS</a></li>
+      </ul>
+    </nav>
+  </div>
+</footer>
+
+  
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-P5EZCXRPMM"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-P5EZCXRPMM');
+        }
+      </script>
+
+</body>
+</html>

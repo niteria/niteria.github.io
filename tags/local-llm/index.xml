@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Local-Llm on Bartosz Nitka</title>
+    <link>http://niteria.github.io/tags/local-llm/</link>
+    <description>Recent content in Local-Llm on Bartosz Nitka</description>
+    <generator>Hugo</generator>
+    <language>en</language>
+    <managingEditor>niteria@gmail.com (Bartosz Nitka)</managingEditor>
+    <webMaster>niteria@gmail.com (Bartosz Nitka)</webMaster>
+    <copyright>&amp;copy; Bartosz Nitka</copyright>
+    <lastBuildDate>Sat, 02 Jan 2027 00:12:00 +0100</lastBuildDate>
+    <atom:link href="http://niteria.github.io/tags/local-llm/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Compaction Stresses Me Out</title>
+      <link>http://niteria.github.io/posts/compaction-stresses-me-out/</link>
+      <pubDate>Sat, 02 Jan 2027 00:12:00 +0100</pubDate><author>niteria@gmail.com (Bartosz Nitka)</author>
+      <guid>http://niteria.github.io/posts/compaction-stresses-me-out/</guid>
+      <description>&lt;aside class=&#34;clanker-note&#34; aria-label=&#34;How this post was written&#34;&gt;&#xA;  &lt;p class=&#34;clanker-note-body&#34;&gt;&lt;span class=&#34;clanker-note-label&#34;&gt;How this post was written:&lt;/span&gt; The experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See &lt;a href=&#34;http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/&#34;&gt;my series on working with clankers&lt;/a&gt;.&lt;/p&gt;&#xA;&lt;/aside&gt;&#xA;&#xA;&lt;p&gt;Even with a 1M context window, running a long coding session feels like driving toward a cliff where the car is about to lose half its memory—and in T3 Code I don&amp;rsquo;t even know where the context counter is, which somehow makes the anxiety worse.&#xA;Long before you actually hit the wall, quality and latency degrade into &lt;em&gt;context rot&lt;/em&gt;—hundreds of kilobytes of stale build errors and dead-end hypotheses that, on a local machine like my &lt;a href=&#34;http://niteria.github.io/m5-max-glimmer/&#34;&gt;M5 Max 128 GB running Muse Glimmer 1.5&lt;/a&gt;, you pay for directly in prefill time and KV-cache footprint.&#xA;Then auto-compaction fires: one irreversible amputation that crushes hours of investigation into a few paragraphs, silently drops why you rejected the tempting wrong approach, and leaves you talking to a slightly blunter stranger wearing the old session&amp;rsquo;s badge.&lt;/p&gt;&#xA;&lt;p&gt;Back in &lt;a href=&#34;http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/&#34;&gt;Part I of the clankers series&lt;/a&gt;, the failure mode was already clear on paper:&lt;/p&gt;&#xA;&lt;blockquote&gt;&#xA;&lt;p&gt;A summary often preserves the decision—&amp;ldquo;use approach X&amp;rdquo;—while losing the mental model that lets the agent recognize when and how that decision applies.&lt;/p&gt;&#xA;&lt;/blockquote&gt;&#xA;&lt;p&gt;In &lt;a href=&#34;http://niteria.github.io/posts/context-window-is-small-weight-space-is-huge/&#34;&gt;Part II&lt;/a&gt;, I argued that the real long-term fix is consolidation into weights (&amp;ldquo;sleep&amp;rdquo;).&#xA;We still do not have sleep.&#xA;So over the last three days I built a small Rust proxy (&lt;a href=&#34;https://github.com/niteria/pleat&#34;&gt;&lt;code&gt;pleat&lt;/code&gt;&lt;/a&gt;) to replace cliff-compaction with a bounded hierarchical memory tree, pointed a local 30B model at bare-metal Lean 4 GPU compiler work, and let one unbroken session run for &lt;strong&gt;72 hours&lt;/strong&gt; past &lt;strong&gt;8 million raw tokens&lt;/strong&gt;.&lt;/p&gt;&#xA;&lt;p&gt;It worked much better than it had any right to—and the ways it broke along the way taught me more about long-horizon agents than the proxy itself.&lt;/p&gt;</description>
+    </item>
+  </channel>
+</rss>

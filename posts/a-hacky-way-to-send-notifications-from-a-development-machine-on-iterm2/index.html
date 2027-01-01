@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><title>A Hacky Way to Send Notifications From a Development Machine on iTerm2 — Bartosz Nitka</title>
+  <meta name="description" content="When hacking on something in a language that’s compiled, some compiles take a long time. So long that it doesn’t make sense to wait and watch it. You can do some lightweight tasks …">
+  <meta name="author" content="Bartosz Nitka">
+  <link rel="canonical" href="http://niteria.github.io/posts/a-hacky-way-to-send-notifications-from-a-development-machine-on-iterm2/">
+  <meta property="og:site_name" content="Bartosz Nitka">
+  <meta property="og:title" content="A Hacky Way to Send Notifications From a Development Machine on iTerm2">
+  <meta property="og:description" content="When hacking on something in a language that’s compiled, some compiles take a long time. So long that it doesn’t make sense to wait and watch it. You can do some lightweight tasks …">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="http://niteria.github.io/posts/a-hacky-way-to-send-notifications-from-a-development-machine-on-iterm2/">
+  <meta property="article:published_time" content="2016-01-19T00:49:57&#43;02:00">
+  <link rel="alternate" type="application/rss+xml" href="/index.xml" title="Bartosz Nitka">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23F9F9F6' stroke='%23E1E3DD' stroke-width='1.5'/%3E%3Crect x='5' y='5' width='22' height='2.2' fill='%23234678'/%3E%3Ctext x='16' y='24' text-anchor='middle' font-family='Georgia,serif' font-size='17' font-weight='600' fill='%2316181A'%3EB%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400;1,8..60,500&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/stone-monograph.min.772267e6c8a496f3160709223b235c36300a2b1c21d25c54433f22a24182296e.css" integrity="sha256-dyJn5siklvMWBwkiOyNcNjAKKxwh0lxUQz8iokGCKW4=">
+</head>
+
+<body class="is-page section-posts">
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header">
+  <div class="header-inner">
+    <div class="header-brand">
+      <a href="/" class="header-title">Bartosz Nitka</a>
+      <p class="header-subtitle">Systems, silicon, hardware repair &amp; coding agents</p>
+    </div>
+    <nav class="header-nav" aria-label="Primary navigation">
+      <ul class="header-nav-list"><li>
+            <a href="/" class="header-nav-link is-active" aria-current="page">Writing</a>
+          </li><li>
+            <a href="/pages/" class="header-nav-link">Pages</a>
+          </li><li>
+            <a href="/archives/" class="header-nav-link">Archives</a>
+          </li>
+        <li>
+          <a href="/index.xml" class="header-nav-link header-rss" title="RSS Feed" aria-label="RSS Feed">RSS</a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+  <main id="content" class="site-main">
+    <article class="editorial-article">
+  <div class="reading-column">
+
+    <header class="article-header">
+      <div class="article-meta-line">
+        <time datetime="2016-01-19">January 19, 2016</time>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>2 min read</span>
+      </div>
+
+      <h1 class="article-title">A Hacky Way to Send Notifications From a Development Machine on iTerm2</h1>
+      <ul class="tag-list" aria-label="Tags">
+        <li><a href="/tags/osx/" class="tag-link">OSX</a></li>
+        <li><a href="/tags/iterm2/" class="tag-link">iTerm2</a></li>
+        <li><a href="/tags/mosh/" class="tag-link">mosh</a></li>
+        <li><a href="/tags/tmux/" class="tag-link">tmux</a></li>
+      </ul>
+    </header>
+
+    <div class="prose">
+      <p>When hacking on something in a language that&rsquo;s compiled, some compiles take a
+long time.  So long that it doesn&rsquo;t make sense to wait and watch it. You can do
+some lightweight tasks in the meantime - respond to emails, review diffs&hellip;
+The problem is, unless you leave your terminal visible, you won&rsquo;t know it&rsquo;s done
+the moment it is done.</p>
+<p>The solution is to send a notification once it&rsquo;s compiled.
+This is not a new idea, <code>iTerm2</code> has support for notifications from within a
+terminal via a special escape code. Problem solved? Kind of. If you only use
+<code>iTerm2</code>, then it works like a charm.  But if you use a combination of <code>iTerm2</code></p>
+<ul>
+<li><code>mosh</code> + <code>tmux</code> the escape code gets lost somewhere and <code>iTerm2</code> never sees
+it.</li>
+</ul>
+<p>So I came up with a hack. The idea is to use <code>iTerm2</code>&rsquo;s built-in trigger system.
+<code>iTerm2</code> lets you set up a trigger, so that when a certain text appears it runs
+a command. Let&rsquo;s use it!</p>
+<p>First we need to set up the trigger. In the <code>Session preferences</code> on the
+<code>Advanced</code> tab there&rsquo;s a <code>Triggers</code> section. The trigger you want to add is:</p>
+<table>
+  <thead>
+      <tr>
+          <th>Regular Expression</th>
+          <th>Action</th>
+          <th>Parameters</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td><code>iTermNotify (.*)</code></td>
+          <td>Run Command&hellip;</td>
+          <td><code>osascript -e 'display notification &quot;\1&quot; with title &quot;iTerm2&quot;'</code></td>
+      </tr>
+  </tbody>
+</table>
+<p>Then on your devserver you want to add this function to your <code>.bashrc</code>:</p>
+<pre tabindex="0"><code>function iterm_notify() {
+  echo &amp;&amp; echo -en iTerm&#34;&#34;Notify &#34;$@\r&#34; &amp;&amp; sleep 1 &amp;&amp; echo &#34;     &#34;
+}
+</code></pre><p>And then when want to you get notified after the build finishes you do:</p>
+<pre tabindex="0"><code>$ make; iterm_notify &#34;build finished!&#34;
+</code></pre><p><code>iterm_notify</code> deserves a bit of explanation. Why not just
+<code>echo -en iTermNotify &quot;$@&quot;</code>?  The problem is, if you open <code>vim</code> right after the
+notification was shown and close it, the notification will happen again.
+To solve this, I first write the desired string without a newline
+(<code>-n</code> option for <code>echo</code>) and then use the carriage return character (<code>&quot;\r&quot;</code>) to
+go to the beginning of the line and overwrite the first few characters with the
+second <code>echo</code>.  This didn&rsquo;t work reliably before I added <code>sleep 1</code> in between
+and a newline before (first <code>echo</code>). Now for the last part. Why <code>iTerm&quot;&quot;Notify</code>
+instead of <code>iTermNotify</code>? This is because I don&rsquo;t want a notification to pop-up
+every time I edit my <code>.bashrc</code>.</p>
+<p>Hopefully this is useful to someone, enjoy!</p>
+
+    </div>
+    <nav class="article-pager" aria-label="Adjacent posts">
+      <div class="pager-slot pager-prev">
+      </div>
+      <div class="pager-slot pager-next">
+        <span class="pager-label">Next &rarr;</span>
+        <a href="/posts/debugging-a-safe-module/" class="pager-title">Debugging a Safe Module</a>
+      </div>
+    </nav>
+  </div>
+</article>
+
+  </main>
+  <footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-colophon">
+      <p class="footer-copyright">&copy; Bartosz Nitka</p>
+      <p class="footer-note">Systems, silicon, hardware repair &amp; coding agents</p>
+    </div>
+    <nav class="footer-nav" aria-label="Footer navigation">
+      <ul class="footer-nav-list">
+        <li><a href="/archives/">Archives</a></li>
+        <li><a href="/series/">Series</a></li>
+        <li><a href="/tags/">Tags</a></li>
+        <li><a href="https://github.com/niteria" rel="me noopener">GitHub</a></li>
+        <li><a href="/index.xml">RSS</a></li>
+      </ul>
+    </nav>
+  </div>
+</footer>
+
+  
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-P5EZCXRPMM"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-P5EZCXRPMM');
+        }
+      </script>
+
+</body>
+</html>

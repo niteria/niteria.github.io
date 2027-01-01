@@ -1,0 +1,2107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>First 80 hours with M5 Max 128 GB and Glimmer</title>
+  <meta name="description" content="What a local 30B model on a Linux M5 Max 128 GB Mac Studio actually shipped in its first 80 hours: 10 merged GPU-kernel PRs in aurora-lily, 35 Lean 4 formal-proof batches overnight in vane, and full-range 4k-to-1M tok/s receipts.">
+  <meta name="theme-color" content="#0b1726">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://niteria.github.io/m5-max-glimmer/">
+  <meta property="og:title" content="First 80 hours with M5 Max 128 GB and Glimmer">
+  <meta property="og:description" content="Tasks accomplished first, full-range tok/s as usability proof: 10 merged aurora-lily PRs written by local Muse Glimmer 1.5, 35 Lean 4 proof batches overnight in vane, and 34 merged PRs total.">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1726;
+      --surface: #12243a;
+      --raised: #1b324d;
+      --edge: #24405c;
+      --edge-hi: #46678a;
+      --ink: #eef5f6;
+      --dim: #abbdce;
+      --before: #64809e;
+      --after: #8be585;
+      --after-ink: #a8f69b;
+      --after-soft: rgba(168, 246, 155, 0.14);
+      --link: #e6b0e5;
+      --rail-llm: #338ced;
+      --rail-vision: #e76624;
+      --rail-kv: #9887ef;
+      --rail-scratch: #d28e05;
+      --rail-os: #e24d8b;
+      --rail-free: #385573;
+      --mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      --ease: 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 24px; -webkit-text-size-adjust: 100%; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 400 17px/1.65 var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection { background: rgba(163, 62, 162, 0.55); }
+    :focus-visible { outline: 2px solid var(--link); outline-offset: 3px; border-radius: 3px; }
+
+    a { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    a:hover { text-decoration-thickness: 2px; }
+    strong { font-weight: 650; }
+
+    code {
+      font-family: var(--mono);
+      font-size: 0.87em;
+      color: var(--ink);
+      background: var(--raised);
+      padding: 0.1em 0.36em;
+      border-radius: 4px;
+      overflow-wrap: anywhere;
+    }
+
+    .wrap {
+      position: relative;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 clamp(18px, 4vw, 40px) 64px;
+    }
+    .hidden { display: none !important; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    /* Fluted-glass aurora behind the masthead. Pure CSS, fades out before the text column. */
+    .aurora {
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 560px;
+      pointer-events: none;
+      background:
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.10) 0 1px, rgba(255, 255, 255, 0.02) 2px, rgba(11, 23, 38, 0.42) 34px),
+        radial-gradient(46% 62% at 74% 16%, rgba(130, 179, 103, 0.85), transparent 72%),
+        radial-gradient(34% 58% at 96% 34%, rgba(163, 62, 162, 0.85), transparent 74%),
+        radial-gradient(52% 78% at 56% 0%, rgba(11, 96, 71, 0.95), transparent 76%);
+      -webkit-mask-image: linear-gradient(100deg, transparent 38%, #000 88%), linear-gradient(#000 20%, transparent 96%);
+      mask-image: linear-gradient(100deg, transparent 38%, #000 88%), linear-gradient(#000 20%, transparent 96%);
+      -webkit-mask-composite: source-in;
+      mask-composite: intersect;
+      opacity: 0.8;
+    }
+
+    /* Top bar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px 28px;
+      padding: 22px 0;
+      font-size: 15px;
+    }
+    .brand { font-weight: 650; }
+    .top-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 22px; }
+    .top-nav a { color: var(--ink); text-decoration: none; }
+    .top-nav a:hover { text-decoration: underline; }
+
+    .copy-btn, .filter-btn, .rail-chip, .more-btn {
+      font: 550 15px/1.2 var(--sans);
+      padding: 9px 13px;
+      border: 1px solid var(--edge-hi);
+      border-radius: 7px;
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+    .copy-btn:hover, .filter-btn:hover, .rail-chip:hover, .more-btn:hover { background: var(--raised); border-color: var(--dim); }
+    .copy-btn.copied { color: var(--after-ink); border-color: var(--after); }
+
+    /* Masthead */
+    .mast { position: relative; padding: clamp(36px, 6.5vw, 76px) 0 clamp(32px, 4.5vw, 48px); }
+    .eyebrow {
+      margin: 0 0 14px;
+      font: 600 13.5px/1.4 var(--mono);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--after-ink);
+    }
+    h1 {
+      margin: 0 0 22px;
+      font-size: clamp(38px, 6.2vw, 64px);
+      font-weight: 700;
+      line-height: 1.06;
+      letter-spacing: -0.03em;
+      text-wrap: balance;
+    }
+    .deck { margin: 0; max-width: 63ch; font-size: clamp(18px, 1.9vw, 20px); line-height: 1.6; }
+    .deck + .deck { margin-top: 14px; color: var(--dim); }
+    .deck + .deck strong { color: var(--ink); }
+
+    /* Receipt strip */
+    .receipts {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 32px;
+    }
+    .receipt {
+      background: var(--surface);
+      border: 1px solid var(--edge);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    .receipt b {
+      display: block;
+      font-size: clamp(24px, 2.8vw, 31px);
+      font-weight: 720;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: var(--after-ink);
+      font-variant-numeric: tabular-nums;
+    }
+    .receipt strong {
+      display: block;
+      margin-top: 6px;
+      font-size: 15.5px;
+      line-height: 1.35;
+      color: var(--ink);
+    }
+    .receipt small code { white-space: nowrap; }
+    .receipt small {
+      display: block;
+      margin-top: 4px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: var(--dim);
+    }
+
+    /* Section rhythm */
+    section.block { padding-top: clamp(64px, 8.5vw, 100px); }
+    section#tasks { padding-top: clamp(16px, 2.5vw, 28px); }
+    .flexhead {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px 24px;
+      margin-bottom: 12px;
+    }
+    h2 {
+      margin: 0;
+      font-size: clamp(27px, 3.4vw, 38px);
+      font-weight: 690;
+      line-height: 1.18;
+      letter-spacing: -0.022em;
+      text-wrap: balance;
+    }
+    .section-lead { margin: 0 0 28px; max-width: 68ch; color: var(--dim); }
+    .section-lead strong { color: var(--ink); }
+    .section-lead.is-answer { font-size: clamp(18px, 1.9vw, 20px); color: var(--ink); margin-bottom: 14px; }
+
+    /* Task cards (Section 1) */
+    .task-stack { display: grid; gap: 22px; }
+    .task-card {
+      background: var(--surface);
+      border: 1px solid var(--edge);
+      border-radius: 14px;
+      padding: 26px 30px;
+    }
+    .task-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px 20px;
+      margin-bottom: 12px;
+    }
+    .task-head h3 {
+      margin: 0;
+      font-size: clamp(20px, 2.2vw, 24px);
+      font-weight: 670;
+      line-height: 1.25;
+      letter-spacing: -0.015em;
+    }
+    .task-meta {
+      font: 500 13.5px/1.35 var(--mono);
+      color: var(--after-ink);
+      white-space: nowrap;
+    }
+    .task-card > p {
+      margin: 0 0 18px;
+      max-width: 72ch;
+      color: var(--dim);
+      font-size: 16.5px;
+    }
+    .task-card > p strong { color: var(--ink); }
+
+    /* PR list inside task card */
+    .pr-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 16px;
+      margin-bottom: 14px;
+    }
+    .pr-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 13px 15px;
+      border-radius: 10px;
+      background: rgba(11, 23, 38, 0.55);
+      border: 1px solid var(--edge);
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+    .pr-item:hover { border-color: var(--edge-hi); background: rgba(27, 50, 77, 0.5); }
+    .pr-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      font-size: 14px;
+    }
+    .pr-id {
+      font-family: var(--mono);
+      font-weight: 650;
+      color: var(--link);
+      text-decoration: none;
+    }
+    .pr-id:hover { text-decoration: underline; }
+    .pr-win {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 650;
+      color: var(--after-ink);
+      white-space: nowrap;
+    }
+    .pr-desc {
+      font-size: 14.5px;
+      line-height: 1.45;
+      color: var(--dim);
+    }
+    .pr-desc strong { color: var(--ink); font-weight: 600; }
+
+    /* Two-column split for Vane + Video */
+    .task-two {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 22px;
+      align-items: start;
+    }
+    .stat-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin: 16px 0 18px;
+    }
+    .stat-mini {
+      padding: 12px 13px;
+      border-radius: 9px;
+      background: rgba(11, 23, 38, 0.55);
+      border: 1px solid var(--edge);
+    }
+    .stat-mini b {
+      display: block;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--after-ink);
+      font-variant-numeric: tabular-nums;
+    }
+    .stat-mini span {
+      display: block;
+      margin-top: 3px;
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--dim);
+    }
+
+    /* Embedded video player */
+    .video-shell {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #060d17;
+      border: 1px solid var(--edge-hi);
+      aspect-ratio: 16 / 9;
+    }
+    .video-shell video {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .video-caption {
+      margin: 12px 0 0;
+      font-size: 14.5px;
+      line-height: 1.5;
+      color: var(--dim);
+    }
+    .video-caption strong { color: var(--ink); }
+
+    /* Segmented toggle */
+    .mode {
+      display: inline-flex;
+      gap: 2px;
+      padding: 3px;
+      background: var(--surface);
+      border: 1px solid var(--edge-hi);
+      border-radius: 9px;
+    }
+    .mode label {
+      position: relative;
+      padding: 9px 15px;
+      border-radius: 6px;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--dim);
+      user-select: none;
+      transition: background 150ms ease, color 150ms ease;
+    }
+    .mode input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .mode label:hover { color: var(--ink); }
+    .mode label.is-checked { background: var(--ink); color: var(--bg); }
+    .mode:has(:checked) label:not(:has(:checked)) { background: transparent; color: var(--dim); }
+    .mode label:has(:checked) { background: var(--ink); color: var(--bg); }
+    .mode label:focus-within { outline: 2px solid var(--link); outline-offset: 1px; }
+
+    /* Unit switching. Separate rules so an unsupported :has() cannot void the class rule. */
+    .u-t, .r-p { display: none; }
+    .is-time .u-t, .is-pct .r-p { display: revert; }
+    .is-time .u-s, .is-pct .r-g { display: none; }
+    #workloads:has(#unit-time:checked) .u-t { display: revert; }
+    #workloads:has(#unit-time:checked) .u-s { display: none; }
+    #rails:has(#rail-pct:checked) .r-p { display: revert; }
+    #rails:has(#rail-pct:checked) .r-g { display: none; }
+
+    /* Before / After paired bars */
+    .chart {
+      background: var(--surface);
+      border-radius: 14px;
+      padding: 26px 30px 12px;
+    }
+    .chart-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px 24px;
+      margin-bottom: 10px;
+      font-size: 15.5px;
+      color: var(--dim);
+    }
+    .chart-head strong { color: var(--ink); }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+    .legend > span { display: inline-flex; align-items: center; gap: 8px; }
+    .swatch { display: inline-block; flex: none; width: 13px; height: 13px; border-radius: 3px; }
+    .swatch.before { background: var(--before); }
+    .swatch.after { background: var(--after); }
+
+    .cmp-row {
+      display: grid;
+      grid-template-columns: 236px minmax(0, 1fr) 152px;
+      column-gap: 24px;
+      align-items: center;
+      padding: 18px 0;
+      border-top: 1px solid var(--edge);
+    }
+    .cmp-name strong { display: block; font-size: 17.5px; line-height: 1.35; }
+    .cmp-name small { display: block; margin-top: 3px; font-size: 14.5px; line-height: 1.45; color: var(--dim); }
+
+    .bar-line { --v: var(--s); display: flex; align-items: center; gap: 10px; height: 28px; }
+    .is-time .bar-line { --v: var(--t); }
+    #workloads:has(#unit-time:checked) .bar-line { --v: var(--t); }
+    .bar-line + .bar-line { margin-top: 4px; }
+    .bar {
+      flex: none;
+      width: calc((100% - 128px) * var(--v));
+      min-width: 6px;
+      height: 100%;
+      border-radius: 0 4px 4px 0;
+      transition: width var(--ease);
+    }
+    .before > .bar { background: var(--before); }
+    .after > .bar { background: var(--after); }
+    .bar-val { font-size: 15px; font-weight: 550; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--dim); }
+    .after > .bar-val { font-size: 17px; font-weight: 700; color: var(--ink); }
+
+    .cmp-result { text-align: right; line-height: 1.35; }
+    .cmp-result b { display: block; font-size: 22px; font-weight: 700; letter-spacing: -0.015em; color: var(--after-ink); white-space: nowrap; }
+    .cmp-result span { font-size: 14.5px; color: var(--dim); white-space: nowrap; }
+
+    /* Three plain statements under the chart */
+    .takeaways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 40px; margin: 34px 0 0; }
+    .takeaways dt { font-size: 18px; font-weight: 650; line-height: 1.35; }
+    .takeaways dd { margin: 5px 0 0; font-size: 16px; line-height: 1.55; color: var(--dim); }
+
+    /* Expandable technical detail */
+    details.more > summary, details.method > summary { cursor: pointer; list-style: none; }
+    details.more > summary::-webkit-details-marker, details.method > summary::-webkit-details-marker { display: none; }
+    details.more > summary {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 0;
+      font-size: 15.5px;
+      font-weight: 550;
+      color: var(--link);
+    }
+    details.more > summary::before { content: "+"; font: 500 18px/1 var(--mono); }
+    details.more[open] > summary::before { content: "−"; }
+    details.more > summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .chart-more { margin-top: 26px; }
+
+    /* Four layers */
+    .layer {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      grid-template-areas: "head body" "nums body";
+      grid-template-rows: auto 1fr;
+      gap: 18px 52px;
+      padding: 38px 0 34px;
+      border-top: 1px solid var(--edge);
+    }
+    .layers { margin-top: 36px; }
+    .layer:last-child { border-bottom: 1px solid var(--edge); }
+    .layer-head { grid-area: head; }
+    .layer-head h3 { margin: 0; font-size: 23px; font-weight: 670; line-height: 1.25; letter-spacing: -0.014em; }
+    .layer-head p { margin: 7px 0 0; font-size: 15.5px; line-height: 1.5; color: var(--dim); }
+    .layer-body { grid-area: body; max-width: 62ch; }
+    .layer-sum { margin: 0 0 14px; font-size: 20px; font-weight: 600; line-height: 1.42; letter-spacing: -0.008em; }
+    .plain { margin: 0 0 14px; padding-left: 20px; }
+    .plain li + li { margin-top: 8px; }
+    .plain li::marker { color: var(--edge-hi); }
+    .nums { grid-area: nums; margin: 0; padding: 0; list-style: none; }
+    .nums li { padding: 9px 0; }
+    .nums .n-name { display: block; font-size: 15px; line-height: 1.4; color: var(--dim); }
+    .nums .n-flow { display: block; font-size: 19px; font-weight: 680; line-height: 1.35; font-variant-numeric: tabular-nums; }
+    .nums .n-flow i { font-style: normal; font-weight: 500; color: var(--dim); }
+    .nums .n-flow em { margin-left: 8px; font-style: normal; font-size: 15px; font-weight: 600; color: var(--after-ink); white-space: nowrap; }
+
+    .tech { margin: 6px 0 4px; padding: 18px 20px 18px 38px; border-radius: 10px; background: var(--surface); font-size: 15.5px; line-height: 1.6; color: var(--dim); }
+    .task-card .tech { background: rgba(11, 23, 38, 0.55); border: 1px solid var(--edge); }
+    .tech li + li { margin-top: 10px; }
+    .tech li::marker { color: var(--edge-hi); }
+    .tech strong { color: var(--ink); }
+
+    /* Memory budget stacks */
+    .rail-legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 6px; }
+    .rail-chip { display: inline-flex; align-items: center; gap: 9px; padding: 8px 12px; border-color: var(--edge); }
+    .rail-chip .code { font: 500 13px/1.2 var(--mono); color: var(--dim); }
+    .rail-chip.active { border-color: var(--ink); background: var(--raised); }
+    .rail-readout { margin: 12px 0 16px; min-height: 4.5em; max-width: 78ch; font-size: 16px; line-height: 1.6; color: var(--dim); text-wrap: pretty; }
+    .rail-readout strong { color: var(--ink); }
+
+    .rail-row {
+      display: grid;
+      grid-template-columns: 236px minmax(0, 1fr) 96px;
+      column-gap: 24px;
+      align-items: center;
+      padding: 14px 0;
+      border-top: 1px solid var(--edge);
+    }
+    .rail-track { display: flex; height: 34px; }
+    .rail-seg {
+      container-type: inline-size;
+      width: var(--a);
+      height: 100%;
+      border-right: 2px solid var(--surface);
+      background: var(--c);
+      background-clip: padding-box;
+      color: #08111c;
+      cursor: pointer;
+      transition: width var(--ease), opacity 150ms ease;
+    }
+    .rail-seg.is-dark { color: var(--ink); }
+    .rail-seg.is-zero { border-right: 0; }
+    .rail-seg b {
+      display: none;
+      height: 100%;
+      align-items: center;
+      justify-content: center;
+      font-size: 13.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    @container (min-width: 42px) { .rail-seg b { display: flex; } }
+    .rail-total { text-align: right; font-size: 17.5px; font-weight: 700; line-height: 1.3; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .rail-total small { display: block; font-size: 13.5px; font-weight: 500; color: var(--dim); }
+
+    [data-active-rail] .rail-seg { opacity: 0.22; }
+    [data-active-rail] .rail-seg.is-on { opacity: 1; }
+    .data-table tr.is-on > *, .data-table tr.is-on > th:first-child { background: var(--raised); }
+
+    .table-wrap { margin-top: 12px; overflow-x: auto; border-radius: 12px; background: var(--surface); }
+    .data-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 15.5px; }
+    .data-table th, .data-table td {
+      padding: 12px 15px;
+      border-bottom: 1px solid var(--edge);
+      text-align: right;
+      white-space: nowrap;
+    }
+    .data-table tbody:last-child tr:last-child > * { border-bottom: 0; }
+    .data-table thead th { font-size: 14.5px; font-weight: 600; line-height: 1.35; vertical-align: bottom; }
+    .data-table thead small { display: block; font-size: 13px; font-weight: 500; color: var(--dim); }
+    .data-table th:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); text-align: left; font-weight: 600; }
+    .data-table tbody th small {
+      display: block;
+      min-width: 11em;
+      font-size: 14px;
+      font-weight: 400;
+      line-height: 1.45;
+      color: var(--dim);
+      white-space: normal;
+    }
+    .data-table td { font-weight: 550; font-variant-numeric: tabular-nums; }
+    .data-table td.note { text-align: left; font-weight: 400; font-size: 14.5px; color: var(--dim); white-space: normal; min-width: 15em; }
+    .data-table th.note { text-align: left; }
+    .data-table td small { display: block; font-size: 13.5px; font-weight: 400; line-height: 1.45; color: var(--dim); }
+    .data-table .up { color: var(--after-ink); }
+    .data-table tbody + tbody tr:first-child > * { border-top: 1px solid var(--edge-hi); }
+
+    .notes { display: grid; grid-template-columns: 1fr 1fr; gap: 32px 52px; margin-top: 44px; }
+    .notes h3 { margin: 0 0 8px; font-size: 20px; font-weight: 660; line-height: 1.35; letter-spacing: -0.01em; text-wrap: balance; }
+    .notes p { margin: 0 0 8px; font-size: 16.5px; color: var(--dim); }
+    .notes strong { color: var(--ink); }
+    .notes .tech { padding-left: 20px; }
+
+    /* Method */
+    .method-list { border-top: 1px solid var(--edge); }
+    details.method { border-bottom: 1px solid var(--edge); }
+    details.method > summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 0;
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+    details.method > summary::after { content: "+"; font: 500 22px/1 var(--mono); color: var(--dim); }
+    details.method[open] > summary::after { content: "−"; }
+    details.method > summary:hover { color: var(--link); }
+    .m-body { padding: 0 0 24px; max-width: 72ch; font-size: 16.5px; color: var(--dim); }
+    .m-body p { margin: 0 0 14px; }
+    .m-body p:last-child { margin-bottom: 0; }
+    .m-body strong { color: var(--ink); }
+    .names { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 26px; margin: 0; }
+    .names dt { font-weight: 600; color: var(--ink); }
+    .names dd { margin: 0; }
+
+    /* Changelog */
+    .ledger-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; padding-bottom: 18px; }
+    .filter-group { display: flex; flex-wrap: wrap; gap: 7px; }
+    .filter-btn { border-color: var(--edge); }
+    .filter-btn.active { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+    .ledger-search {
+      flex: 1 1 220px;
+      max-width: 300px;
+      margin-left: auto;
+      padding: 9px 13px;
+      font: 400 16px/1.3 var(--sans);
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--edge-hi);
+      border-radius: 7px;
+    }
+    .ledger-search::placeholder { color: var(--dim); opacity: 1; }
+
+    .ledger-row {
+      display: grid;
+      grid-template-columns: 118px minmax(0, 1fr) 98px;
+      align-items: start;
+      gap: 18px;
+      padding: 18px 0;
+      border-top: 1px solid var(--edge);
+    }
+    .pill {
+      display: inline-block;
+      min-width: 106px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 650;
+      line-height: 1.35;
+      text-align: center;
+    }
+    .pill-milestone { background: rgba(163, 62, 162, 0.34); color: #f4cdf3; }
+    .pill-glimmer { background: var(--after-soft); color: var(--after-ink); border: 1px solid rgba(139, 229, 133, 0.35); }
+    .pill-merged { background: rgba(152, 135, 239, 0.22); color: #d0c7fc; }
+    .pill-mesa { background: rgba(51, 140, 237, 0.22); color: #9ecbff; }
+    .pill-vane { background: rgba(210, 142, 5, 0.22); color: #f7cf78; }
+    .ledger-repo { display: block; font-size: 14.5px; line-height: 1.45; color: var(--dim); overflow-wrap: anywhere; }
+    .ledger-title { font-size: 17px; font-weight: 600; line-height: 1.42; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+    .ledger-title:hover { text-decoration: underline; }
+    .ledger-summary { margin: 5px 0 0; max-width: 74ch; font-size: 15.5px; line-height: 1.55; color: var(--dim); }
+    .ledger-date { text-align: right; font-size: 14.5px; line-height: 1.8; color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .ledger-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; padding-top: 20px; border-top: 1px solid var(--edge); }
+    .count-note { font-size: 15px; color: var(--dim); font-variant-numeric: tabular-nums; }
+    .ledger-empty { padding: 34px 0; border-top: 1px solid var(--edge); color: var(--dim); }
+
+    footer {
+      margin-top: 72px;
+      padding-top: 24px;
+      border-top: 1px solid var(--edge);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px 28px;
+      font-size: 15px;
+      color: var(--dim);
+    }
+    .foot-links { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 20px; }
+
+    /* Responsive */
+    @media (max-width: 940px) {
+      .receipts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .task-two { grid-template-columns: 1fr; }
+      .cmp-row { grid-template-columns: 185px minmax(0, 1fr) 136px; column-gap: 18px; }
+      .rail-row { grid-template-columns: 185px minmax(0, 1fr) 82px; column-gap: 18px; }
+      .layer { grid-template-columns: 240px minmax(0, 1fr); column-gap: 36px; }
+    }
+    @media (max-width: 760px) {
+      .top-nav { gap: 4px 16px; }
+      .aurora { height: 420px; opacity: 0.5; }
+      .receipts { grid-template-columns: 1fr; }
+      .pr-grid { grid-template-columns: 1fr; }
+      .stat-strip { grid-template-columns: 1fr; }
+      .task-card { padding: 20px 18px; margin-inline: -6px; }
+      .chart { padding: 20px 18px 8px; margin-inline: -6px; }
+      .cmp-row, .rail-row { grid-template-columns: minmax(0, 1fr) auto; gap: 12px 16px; }
+      .cmp-plot, .rail-plot { grid-column: 1 / -1; grid-row: 2; }
+      .cmp-result, .rail-total { grid-column: 2; grid-row: 1; }
+      .cmp-result b { font-size: 19px; }
+      .bar { width: calc((100% - 110px) * var(--v)); }
+      .takeaways, .notes { grid-template-columns: 1fr; }
+      .layer { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "body" "nums"; grid-template-rows: none; padding: 30px 0 26px; }
+      .tech { padding: 16px 16px 16px 32px; }
+      .notes .tech { padding-left: 16px; }
+      .data-table th, .data-table td { padding: 11px 12px; }
+      .data-table tbody th small { min-width: 0; max-width: 170px; }
+      .rail-readout { min-height: 7em; }
+      .rail-chip .code { display: none; }
+      .names { grid-template-columns: 1fr; gap: 2px; }
+      .names dd { margin-bottom: 12px; }
+      .ledger-search { max-width: none; margin-left: 0; }
+      .ledger-row { grid-template-columns: minmax(0, 1fr) auto; gap: 9px 12px; }
+      .ledger-main { grid-column: 1 / -1; grid-row: 2; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition: none !important; }
+    }
+    @media (forced-colors: active) {
+      .bar, .rail-seg, .swatch { forced-color-adjust: none; }
+      .aurora { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"></div>
+  <div class="wrap">
+    <header class="topbar">
+      <span class="brand">niteria · Aurora Notes</span>
+      <nav class="top-nav" aria-label="On this page">
+        <a href="#tasks">Tasks shipped</a>
+        <a href="#workloads">Full-range speed</a>
+        <a href="#architecture">How it got fast</a>
+        <a href="#rails">128 GB &amp; Fleet</a>
+        <a href="#methodology">Method</a>
+        <a href="#feed-section">Changelog</a>
+        <a href="https://niteria.github.io/">Blog</a>
+      </nav>
+    </header>
+    <main>
+
+    <section class="mast" aria-label="Summary">
+      <p class="eyebrow">Mac Studio M5 Max 128 GB · NixOS Aurora Linux · Dec 18–22, 2026</p>
+      <h1>First 80 hours with M5 Max 128 GB<br>and Muse Glimmer 1.5</h1>
+      <p class="deck">
+        What we actually care about with local AI is <strong>tasks accomplished</strong> — merged PRs, verified Lean 4
+        proof refactors, and unattended multi-agent work running on our own hardware. In the first 80 hours after
+        switching a Linux M5 Max 128 GB Mac Studio (<code>J775c · T6050</code>) to local <strong>Muse Glimmer 1.5 30B Q8_0</strong>,
+        two overnight 4-agent fleets shipped <strong>10 merged GPU-kernel PRs</strong> in <code>aurora-lily</code> and
+        <strong>35 verified Lean 4 proof batches</strong> in <code>vane</code>.
+      </p>
+      <p class="deck">
+        <strong>Tok/s is not the goal</strong> — it is just how we know local inference is usable and not painfully slow.
+        That is why we measure the <strong>full range of tok/s</strong> (4k, 16k, 100k, 1M context, 4 concurrent agents,
+        and 4,096-patch vision), not cherry-picked first-15-token bursts.
+      </p>
+
+      <div class="receipts" aria-label="Key outcomes">
+        <div class="receipt">
+          <b>10 PRs</b>
+          <strong>Authored by local Glimmer</strong>
+          <small>Merged upstream in <code>aurora-lily</code> (<a href="#glimmer-prs">#256, #266–#274</a>), 22 runs total</small>
+        </div>
+        <div class="receipt">
+          <b>35 batches</b>
+          <strong>Lean 4 proofs overnight</strong>
+          <small>467/467 <code>Vane.Proofs</code> passing, −143.6 MiB <code>.olean.private</code></small>
+        </div>
+        <div class="receipt">
+          <b>34 PRs</b>
+          <strong>Merged in 80 hours</strong>
+          <small>31 <code>aurora-lily</code> · 1 <code>mesa</code> · 2 <code>vane</code> H17 ANE qual</small>
+        </div>
+        <div class="receipt">
+          <b>36.5 / 84.3</b>
+          <strong>Usable deep &amp; 4× tok/s</strong>
+          <small>100k solo / 4-agent aggregate on full Q8_0, 0 swap</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="tasks" aria-labelledby="h-tasks">
+      <h2 id="h-tasks">Tasks accomplished with local Glimmer</h2>
+      <p class="section-lead" style="margin-top:14px">
+        Once the first 48 hours got Muse Glimmer 1.5 30B <code>Q8_0</code> fast enough to serve four concurrent
+        <code>xhigh</code> coding agents without choking at 30k–100k context, we put the machine to work on real
+        repositories across two consecutive overnight runs — zero cloud tokens on the worker loops, every output
+        checked by compilers, proof checkers, and real silicon.
+      </p>
+
+      <div class="task-stack">
+        <article class="task-card" id="glimmer-prs">
+          <div class="task-head">
+            <h3>Night 1 · 10 merged GPU-kernel PRs written by local Glimmer</h3>
+            <span class="task-meta">Dec 20–21 · 4 concurrent slots · 22 runs → 10 merged</span>
+          </div>
+          <p>
+            Four continuous local <code>muse-glimmer-1.5-30b</code> workers audited Borealis Vulkan shaders across
+            five model families in <a href="https://github.com/aurora-silicon/aurora-lily" target="_blank" rel="noopener noreferrer"><code>aurora-silicon/aurora-lily</code></a>,
+            inspected real register spills with <code>studio-lily-shaderdb</code>, ran serialized M5 Max ABBA microbenches,
+            and committed verified winners. Every PR below was written by local Glimmer, re-verified on an idle GPU, and
+            <strong>merged upstream</strong>:
+          </p>
+
+          <div class="pr-grid">
+            <div class="pr-item">
+              <div class="pr-top">
+                <a class="pr-id" href="https://github.com/aurora-silicon/aurora-lily/pull/266" target="_blank" rel="noopener noreferrer">aurora-lily#266</a>
+                <span class="pr-win">1.24×–2.86× · 0 spills</span>
+              </div>
+              <div class="pr-desc"><strong>Mistral Embed Q8_32 NAX GEMM:</strong> 64×32 <code>r32c</code> tile cut 8,335 → 2,858 instrs and 106:146 → 0:0 spills, winning 8/8 idle shapes.</div>
+            </div>
+            <div class="pr-item">
+              <div class="pr-top">
+                <a class="pr-id" href="https://github.com/aurora-silicon/aurora-lily/pull/269" target="_blank" rel="noopener noreferrer">aurora-lily#269</a>
+                <span class="pr-win">1.10×–1.26× · 0 spills</span>
+              </div>
+              <div class="pr-desc"><strong>Global BF16 NAX GEMM:</strong> 16-row <code>r16</code> kernel cut 4,406 → 763 instrs (−83%) and 49:55 → 0:0 spills, bit-exact, up to 47.4 TF/s.</div>
+            </div>
+            <div class="pr-item">
+              <div class="pr-top">
+                <a class="pr-id" href="https://github.com/aurora-silicon/aurora-lily/pull/270" target="_blank" rel="noopener noreferrer">aurora-lily#270</a>
+                <span class="pr-win">1.26×–1.48× · 0 spills</span>
+              </div>
+              <div class="pr-desc"><strong>Gemma 4 FlashAttention:</strong> 8 subgroups (<code>tg=256</code>) + <code>[[dont_unroll]]</code> eliminated 60:60 spills at D=512 and 7:7 at D=256.</div>
+            </div>
+            <div class="pr-item">
+              <div class="pr-top">
+                <a class="pr-id" href="https://github.com/aurora-silicon/aurora-lily/pull/267" target="_blank" rel="noopener noreferrer">aurora-lily#267</a>
+                <span class="pr-win">+23.0% 4k prefill</span>
+              </div>
+              <div class="pr-desc"><strong>Glimmer Q4_K NAX-tile repack:</strong> opt-in 320 B <code>Q4KNaxTile16x32</code> tiles + zero-SMEM INT8 prefill (802 → 986 tok/s) + M=1 GEMV parity.</div>
+            </div>
+            <div class="pr-item">
+              <div class="pr-top">
+                <a class="pr-id" href="https://github.com/aurora-silicon/aurora-lily/pull/268" target="_blank" rel="noopener noreferrer">aurora-lily#268</a>
+                <span class="pr-win">+20.2% E2E (p=128)</span>
+              </div>
+              <div class="pr-desc"><strong>Mistral 5 Nano short prefill:</strong> spill-free 16-row <code>nano_matrix_r16</code> (103:135 → 0:0 spills) lifted 128-tok prompts 607 → 729 tok/s, bit-exact.</div>
+            </div>
+            <div class="pr-item">
+              <div class="pr-top">
+                <a class="pr-id" href="https://github.com/aurora-silicon/aurora-lily/pull/271" target="_blank" rel="noopener noreferrer">aurora-lily#271</a>
+                <span class="pr-win">−61% IQ4_XS ALU</span>
+              </div>
+              <div class="pr-desc"><strong>GLM53 / shared GEMM:</strong> spill-free <code>_bx16</code> won 15/16 small-M shapes (+2–23%), <code>q4_k_bx</code> 4:4 → 0:0 spills, direct IQ4_XS decode cut instrs 53%.</div>
+            </div>
+            <div class="pr-item">
+              <div class="pr-top">
+                <a class="pr-id" href="https://github.com/aurora-silicon/aurora-lily/pull/272" target="_blank" rel="noopener noreferrer">aurora-lily#272</a>
+                <span class="pr-win">+38% GEMM · +2.1% E2E</span>
+              </div>
+              <div class="pr-desc"><strong>Qwen4 Q8_0 NAX repack:</strong> opt-in <code>Q8_0NaxTile16x32</code> with BF16 I/O INT8 NAX prefill (44.3 → 61.2 TF/s) and repacked decode GEMV.</div>
+            </div>
+            <div class="pr-item">
+              <div class="pr-top">
+                <a class="pr-id" href="https://github.com/aurora-silicon/aurora-lily/pull/273" target="_blank" rel="noopener noreferrer">aurora-lily#273</a>
+                <span class="pr-win">1.24×–1.28× CMAT</span>
+              </div>
+              <div class="pr-desc"><strong>Qwen4 HC &amp; CMAT decode:</strong> <code>unpack8</code> HC down (1.13× m=1) + 512-thread SK16 CMAT for narrow Q8_0 (154–167 → 173–174 tok/s d=3 E2E).</div>
+            </div>
+            <div class="pr-item">
+              <div class="pr-top">
+                <a class="pr-id" href="https://github.com/aurora-silicon/aurora-lily/pull/274" target="_blank" rel="noopener noreferrer">aurora-lily#274</a>
+                <span class="pr-win">1.15× @ 1k keys</span>
+              </div>
+              <div class="pr-desc"><strong>Mistral 5 Nano split-K MQA:</strong> 8-split sparse attention (16 → 128 WGs) with single-barrier batched combine and identical greedy digests.</div>
+            </div>
+            <div class="pr-item">
+              <div class="pr-top">
+                <a class="pr-id" href="https://github.com/aurora-silicon/aurora-lily/pull/256" target="_blank" rel="noopener noreferrer">aurora-lily#256</a>
+                <span class="pr-win">1.09×–1.49× + NaN fix</span>
+              </div>
+              <div class="pr-desc"><strong>Attention verify routing:</strong> single-dispatch Q8/NVFP4 split verify plus a real IEEE <code>0.0 * NaN</code> empty-split combine poison guard.</div>
+            </div>
+          </div>
+
+          <details class="more">
+            <summary>What happened to the other 12 runs from Night 1 (honest accounting)</summary>
+            <ul class="tech">
+              <li><strong>8 honest negatives discarded by the Glimmer workers themselves:</strong> Qwen4 GDN <code>wy3</code> 2-pass split (0.79× — 48 MB DRAM round-trip beat eliminating 19:19 spills), EmbeddingGemma 2 0-spill tiles (0.80–0.98× — L1 spill scratch beat doubled weight reloads), Inkling 2 &amp; Qwen4 MoE <code>tg=256</code> (0.66–0.94× — <code>4×2</code> duplicates activation loads), Qwen4 IQ4_XS INT8 MoE prefill (−11.6% E2E), Glimmer FlashAttention <code>R=8</code>, unpacked Q4_K (superseded by <code>#267</code>), and a dashboard metrics branch that broke live TPS display.</li>
+              <li><strong>4 branches caught and dropped by our final idle-GPU A/B pass:</strong> Gemma 4 MoE <code>r128</code> (−2–15% at 4k despite looking +24% under shared load), Glimmer Q-in-smem FlashAttention (−34% at 1M), Glimmer decode <code>m4→m2</code> dispatch (mixed across 16k/262k), and Qwen4 IQ4_XS <code>v2</code> (−23% at <code>drafts=3</code>).</li>
+            </ul>
+          </details>
+        </article>
+
+        <div class="task-two">
+          <article class="task-card" id="vane-fleet">
+            <div class="task-head">
+              <h3>Night 2 · 35 Lean 4 proof batches in <code>vane</code></h3>
+              <span class="task-meta">Dec 21–22 · ~12 hours · 4 parallel workers</span>
+            </div>
+            <p>
+              The next night we pointed the exact same 4-slot local Glimmer fleet at a completely different domain:
+              <a href="https://github.com/aurora-silicon/vane" target="_blank" rel="noopener noreferrer"><code>aurora-silicon/vane</code></a>,
+              our formally verified Lean 4 compiler for Apple Neural Engine (zero Mathlib, strict kernel/TCB audits).
+              Over 12 hours, local Glimmer workers refactored monolithic proof files and shrank kernel proof-term bloat
+              across <strong>36 stacked commits</strong> on branch <code>feat/c0-6-vane-server</code> (<code>9239f42</code>).
+            </p>
+            <div class="stat-strip">
+              <div class="stat-mini">
+                <b>467/467</b>
+                <span><code>Vane.Proofs</code> passing + <code>lake shake</code> clean</span>
+              </div>
+              <div class="stat-mini">
+                <b>−143.6 MiB</b>
+                <span><code>.olean.private</code> proof-term bloat removed</span>
+              </div>
+              <div class="stat-mini">
+                <b>2 files</b>
+                <span>left &gt;1.2k LOC (down from 6,944 LOC peak)</span>
+              </div>
+            </div>
+            <p style="margin-bottom:10px">
+              Every batch was independently reviewed before stacking: splitting <code>BackendDag</code> (5,248 LOC),
+              <code>SimTensorOpsHelpers</code> (5,554 LOC), <code>Sync</code> (3,930 LOC), and <code>Llm*</code> proof
+              trees into ≤1.2k LOC submodules and purging 85+ unnecessary <code>import all</code> lines.
+              <em>Status note:</em> this 36-commit stack currently sits on local feature branch
+              <code>feat/c0-6-vane-server</code> (not yet opened as an upstream PR), while M5 Max's H17 ANE hardware
+              qualification already merged in
+              <a href="https://github.com/aurora-silicon/vane/pull/215" target="_blank" rel="noopener noreferrer"><code>vane#215</code></a>
+              and <a href="https://github.com/aurora-silicon/vane/pull/216" target="_blank" rel="noopener noreferrer"><code>vane#216</code></a>.
+            </p>
+            <details class="more">
+              <summary>Selected overnight Lean 4 commits &amp; earlier Dec 19 runs</summary>
+              <ul class="tech">
+                <li><strong>Proof-term shrinking (−143.6 MiB total):</strong> <code>SimExtendedBase.{LiftNorm,OutNorm,LiftFinal}</code> (−61.7 MiB, −48%), <code>SimReflectPad</code> (−43.3 MiB), <code>SimDilatedConv1D</code>/<code>Conv2DPatchify</code>/<code>SimConv1DSplit</code>/<code>SimNormAct</code> (−38.2 MiB, −43%), and <code>Elf.OutputPaddingOps</code> (−3.9 MiB).</li>
+                <li><strong>Monolith decomposition:</strong> 33 <code>refactor(proof)</code> commits breaking 3k–6.9k LOC Lean 4 proof modules into ≤1.2k LOC submodules while keeping every theorem statement bit-identical and <code>lake shake --force</code> exit 0.</li>
+                <li><strong>Earlier Dec 19 Glimmer runs on <code>vane</code>:</strong> drafted the G0 bare-metal M5 <code>drm_asahi</code> compute runner harness and <code>Vane/Spec/QuantBlock.lean</code> (BF16/Q8_0/Q4_K) differential test suite.</li>
+              </ul>
+            </details>
+          </article>
+
+          <article class="task-card" id="why-full-range">
+            <div class="task-head">
+              <h3>Why we stopped trusting first-15-token demos</h3>
+              <span class="task-meta">Real agentic sessions · 30k–100k+ ctx</span>
+            </div>
+            <p>
+              Most local-LLM posts quote <strong>"140 tok/s"</strong> on a 12-word prompt while omitting the quant,
+              context window, concurrency, and FP16/BF16 drift. In real coding agents, the first 15 tokens are
+              irrelevant — sessions spend hours at <strong>30k–100k+ tokens</strong> with multiple agents running in
+              parallel.
+            </p>
+            <div class="stat-strip">
+              <div class="stat-mini">
+                <b>~29–31 tok/s</b>
+                <span>Live 30k–80k agent traffic (61 reqs, Q8_0)</span>
+              </div>
+              <div class="stat-mini">
+                <b>84.3 tok/s</b>
+                <span>4 concurrent subagents live (21.1 each)</span>
+              </div>
+              <div class="stat-mini">
+                <b>0 swap</b>
+                <span>41.7 / 66.7 GB KV peak overnight</span>
+              </div>
+            </div>
+            <p style="margin-bottom:0">
+              That is why the first 48 hours went into full-range kernels and Mesa compiler fixes before launching the
+              overnight fleets: not to chase a screenshot number, but to keep 4 concurrent <code>xhigh</code> workers
+              fast enough to finish <strong>57 real engineering batches</strong> in two nights without burning cloud
+              tokens. <a href="https://x.com/niteria/status/2137631612557004811" target="_blank" rel="noopener noreferrer">Watch the 42s summary video on X</a>
+              · <a href="#workloads">Jump to the full-range numbers ↓</a>
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="workloads" aria-labelledby="h-workloads">
+      <div class="flexhead">
+        <h2 id="h-workloads">Why it isn't painfully slow: full-range tok/s</h2>
+        <div class="mode" role="radiogroup" aria-label="Show results as">
+          <label class="is-checked"><input type="radio" name="unit" id="unit-speedup" checked>Speedup</label>
+          <label><input type="radio" name="unit" id="unit-time">Time spent</label>
+        </div>
+      </div>
+      <p class="section-lead">
+        Speed numbers only matter insofar as they decide whether four parallel coding agents actually finish work
+        overnight. We measure the <strong>full context and batch range</strong> — 4k, 16k, 100k, and 1M tokens,
+        real Rust code, 4-client verification, and 4,096-patch vision — never first-15-token bursts.
+        Every row ran on the same idle M5 Max 128 GB; every lossless speedup kept <strong>bit-identical greedy digests</strong>.
+      </p>
+
+      <div class="chart">
+        <div class="chart-head">
+          <div>
+            <span class="u-s"><strong>Speedup relative to Day 1 baseline (1.0×).</strong> Longer is better.</span>
+            <span class="u-t"><strong>Wall time for the same work (100% = Day 1).</strong> Shorter is better.</span>
+          </div>
+          <div class="legend" aria-label="Chart legend">
+            <span><i class="swatch before"></i>Day 1 baseline</span>
+            <span><i class="swatch after"></i>After sprint</span>
+          </div>
+        </div>
+
+        <div class="cmp-row">
+          <div class="cmp-name"><strong>Q8_0 prefill, 4k–16k context</strong><small>INT8 NAX + repacked tiles + Mesa #3312</small></div>
+          <div class="cmp-plot">
+            <div class="bar-line before" style="--s:0.2387;--t:1.0000"><span class="bar"></span><span class="bar-val"><span class="sr-only">Before </span><span class="u-s">690.7 tok/s</span><span class="u-t">5.93 s (4k)</span></span></div>
+            <div class="bar-line after" style="--s:0.4506;--t:0.5295"><span class="bar"></span><span class="bar-val"><span class="sr-only">After </span><span class="u-s">1,304.2 tok/s</span><span class="u-t">3.14 s (4k)</span></span></div>
+          </div>
+          <div class="cmp-result u-s"><b>1.89× faster</b><span>1,250 tok/s at 16k</span></div>
+          <div class="cmp-result u-t"><b>−47% time</b><span>2.79 s saved / 4k</span></div>
+        </div>
+
+        <div class="cmp-row">
+          <div class="cmp-name"><strong>Q8_0 prefill, 100k context</strong><small>102,400 tokens end-to-end, real prompt</small></div>
+          <div class="cmp-plot">
+            <div class="bar-line before" style="--s:0.2387;--t:1.0000"><span class="bar"></span><span class="bar-val"><span class="sr-only">Before </span><span class="u-s">479.6 tok/s</span><span class="u-t">213.5 s</span></span></div>
+            <div class="bar-line after" style="--s:0.4589;--t:0.5078"><span class="bar"></span><span class="bar-val"><span class="sr-only">After </span><span class="u-s">922.2 tok/s</span><span class="u-t">108.4 s</span></span></div>
+          </div>
+          <div class="cmp-result u-s"><b>1.92× faster</b><span>105.1 s saved</span></div>
+          <div class="cmp-result u-t"><b>−49% time</b><span>half the wait</span></div>
+        </div>
+
+        <div class="cmp-row">
+          <div class="cmp-name"><strong>1M-token FlashAttention</strong><small>13 global layers, 1,048,576 ctx, 512 rows</small></div>
+          <div class="cmp-plot">
+            <div class="bar-line before" style="--s:0.2387;--t:1.0000"><span class="bar"></span><span class="bar-val"><span class="sr-only">Before </span><span class="u-s">11.0 TFLOP/s</span><span class="u-t">10.40 s</span></span></div>
+            <div class="bar-line after" style="--s:0.5707;--t:0.4182"><span class="bar"></span><span class="bar-val"><span class="sr-only">After </span><span class="u-s">26.3 TFLOP/s</span><span class="u-t">4.35 s</span></span></div>
+          </div>
+          <div class="cmp-result u-s"><b>2.39× faster</b><span>1.95× at 512k</span></div>
+          <div class="cmp-result u-t"><b>−58% time</b><span>6.05 s saved</span></div>
+        </div>
+
+        <div class="cmp-row">
+          <div class="cmp-name"><strong>Real-code decode (4k ctx)</strong><small>Q8_0 + 16-node Markov tree + repacked Q8</small></div>
+          <div class="cmp-plot">
+            <div class="bar-line before" style="--s:0.2387;--t:1.0000"><span class="bar"></span><span class="bar-val"><span class="sr-only">Before </span><span class="u-s">56.0 tok/s</span><span class="u-t">5.02 tok/step</span></span></div>
+            <div class="bar-line after" style="--s:0.4112;--t:0.5803"><span class="bar"></span><span class="bar-val"><span class="sr-only">After </span><span class="u-s">96.5 tok/s</span><span class="u-t">9.14 tok/step</span></span></div>
+          </div>
+          <div class="cmp-result u-s"><b>1.72× faster</b><span>bit-exact greedy</span></div>
+          <div class="cmp-result u-t"><b>−42% time</b><span>+82% tok/step</span></div>
+        </div>
+
+        <div class="cmp-row">
+          <div class="cmp-name"><strong>4-client concurrent agents</strong><small>m=16 Ozaki Q8_0 verify + batched DFlash-2</small></div>
+          <div class="cmp-plot">
+            <div class="bar-line before" style="--s:0.2387;--t:1.0000"><span class="bar"></span><span class="bar-val"><span class="sr-only">Before </span><span class="u-s">37.1 tok/s</span><span class="u-t">51.2 ms draft</span></span></div>
+            <div class="bar-line after" style="--s:0.5424;--t:0.4841"><span class="bar"></span><span class="bar-val"><span class="sr-only">After </span><span class="u-s">84.3 tok/s</span><span class="u-t">24.8 ms draft</span></span></div>
+          </div>
+          <div class="cmp-result u-s"><b>2.27× faster</b><span>21.1 tok/s × 4</span></div>
+          <div class="cmp-result u-t"><b>−52% draft</b><span>2.73× verify</span></div>
+        </div>
+
+        <div class="cmp-row">
+          <div class="cmp-name"><strong>Q4_K verify &amp; prefill</strong><small>Wide verify GEMV + opt-in Q4_K NAX repack</small></div>
+          <div class="cmp-plot">
+            <div class="bar-line before" style="--s:0.2387;--t:1.0000"><span class="bar"></span><span class="bar-val"><span class="sr-only">Before </span><span class="u-s">47.8 tok/s</span><span class="u-t">802 tok/s 4k</span></span></div>
+            <div class="bar-line after" style="--s:0.3621;--t:0.6593"><span class="bar"></span><span class="bar-val"><span class="sr-only">After </span><span class="u-s">72.5 tok/s</span><span class="u-t">986 tok/s 4k</span></span></div>
+          </div>
+          <div class="cmp-result u-s"><b>1.52× faster</b><span>+23% 4k prefill</span></div>
+          <div class="cmp-result u-t"><b>−34% time</b><span>identical digest</span></div>
+        </div>
+
+        <div class="cmp-row">
+          <div class="cmp-name"><strong>Vision encoder, 896×896</strong><small>4,096 patches, 50 ViT layers + 3-layer proj</small></div>
+          <div class="cmp-plot">
+            <div class="bar-line before" style="--s:0.2387;--t:1.0000"><span class="bar"></span><span class="bar-val"><span class="sr-only">Before </span><span class="u-s">4,090 ms</span><span class="u-t">4,090 ms</span></span></div>
+            <div class="bar-line after" style="--s:1.0000;--t:0.2389"><span class="bar"></span><span class="bar-val"><span class="sr-only">After </span><span class="u-s">977 ms</span><span class="u-t">977 ms</span></span></div>
+          </div>
+          <div class="cmp-result u-s"><b>4.19× faster</b><span>5.07× attention</span></div>
+          <div class="cmp-result u-t"><b>−76% time</b><span>cos = 1.0000000</span></div>
+        </div>
+      </div>
+
+      <details class="more chart-more">
+        <summary>Exact measurements for Glimmer and all 10 Glimmer-authored cross-model PRs</summary>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Exact benchmark measurements">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Workload</th>
+                <th scope="col">Before</th>
+                <th scope="col">After</th>
+                <th scope="col">Change</th>
+                <th scope="col" class="note">PR &amp; verification notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Glimmer Q8_0 prefill, 4k<small>Muse-Glimmer-1.5-30B-Q8_0</small></th><td>690.7 tok/s<small>5.93 s</small></td><td>1,304.2 tok/s<small>3.14 s</small></td><td class="up">1.89×<small>+88.8%</small></td><td class="note">BF16 → INT8 (<code>#236</code>) → repacked (<code>#243</code>: 1,186) → Mesa <code>#3312</code> (1,304 med), identical digest</td></tr>
+              <tr><th scope="row">Glimmer Q8_0 prefill, 16k<small>16,384 tokens</small></th><td>661.5 tok/s<small>24.77 s</small></td><td>1,249.7 tok/s<small>13.11 s</small></td><td class="up">1.89×<small>+88.9%</small></td><td class="note"><code>#236</code> + <code>#243</code> + Mesa <code>#3312</code>, identical digest <code>6b429c8368057f94</code></td></tr>
+              <tr><th scope="row">Glimmer Q8_0 prefill, 100k<small>102,400 tokens</small></th><td>479.6 tok/s<small>213.5 s</small></td><td>922.2 tok/s<small>108.4 s</small></td><td class="up">1.92×<small>+92.3%</small></td><td class="note"><code>#233</code> FlashAttn + <code>#236</code> + <code>#243</code> + Mesa <code>#3312</code>, identical digest <code>74dc5ca220eec13b</code></td></tr>
+              <tr><th scope="row">Glimmer 100k–1M FlashAttn<small>13 global layers, 512 rows</small></th><td>517 / 3,472 / 10,404 ms<small>100k / 512k / 1M</small></td><td>347 / 1,785 / 4,351 ms<small>32.2 / 32.1 / 26.3 TF/s</small></td><td class="up">1.49×–2.39×<small>−58% at 1M</small></td><td class="note"><code>#233</code> 4-row shared-KV FP16 NAX, zero extra VRAM</td></tr>
+              <tr><th scope="row">Glimmer Q8_0 real-code decode<small><code>src/dflash2.rs</code>, 4k ctx</small></th><td>56.0 tok/s<small>5.02 tok/step</small></td><td>96.5 tok/s<small>9.14 tok/step</small></td><td class="up">1.72×<small>+72.3%</small></td><td class="note"><code>#234</code> 16-node Markov tree (+46.3% solo) + <code>#231</code> repacked Q8_0, identical digest</td></tr>
+              <tr><th scope="row">Glimmer Q8_0 100k verify decode<small>102,400 ctx, DFlash-2 d5</small></th><td>31.05 tok/s<small>scalar GQA + r1</small></td><td>36.5 tok/s<small>Ozaki GQA + Ozaki Q8</small></td><td class="up">1.18×<small>+17.6%</small></td><td class="note"><code>#212</code> (+12.5%) + <code>#213</code> (+7.0%), identical digest <code>071941106e20f5ba</code>; 1M m=8 global attn 866.9 → 108.3 ms (569.8 GB/s)</td></tr>
+              <tr><th scope="row">Glimmer Q8_0 live agent traffic<small>61 real reqs at 30k–80k ctx</small></th><td>—<small>18.6 tok/s w/o DFlash-2</small></td><td>~29–31 tok/s<small>41 tok/s &lt;5k ctx</small></td><td class="up">72–86%<small>draft accept</small></td><td class="note">Observed in live <code>studio</code> coding sessions (10 warm sessions up to 80k used only 5.3 / 66.7 GB KV)</td></tr>
+              <tr><th scope="row">Glimmer Q8_0 M=1 standard decode<small>With <code>--repack-q8</code> enabled</small></th><td>17.3 tok/s<small>Ozaki CMAT at m=1</small></td><td>19.7–20.0 tok/s<small>~96% of 546 GB/s</small></td><td class="up">1.15×<small>parity w/ raw</small></td><td class="note"><code>#249</code> pure-FP32 M=1 GEMV for repacked tiles, bit-exact digests</td></tr>
+              <tr><th scope="row">Glimmer 4-client DFlash-2 batch<small>4 concurrent sessions live</small></th><td>37.1 tok/s<small>51.19 ms draft</small></td><td>84.3 tok/s<small>24.78 ms draft</small></td><td class="up">2.27×<small>21.1 tok/s each</small></td><td class="note"><code>#214</code> batched assistant (2.07×) + <code>#213</code> 2.21×–2.73× target verify at <code>m=12..16</code></td></tr>
+              <tr><th scope="row">Glimmer Q4_K spec &amp; prefill<small>Muse-Glimmer-1.5-30B-INT4-Q4_K</small></th><td>47.8 / 802 tok/s<small>unit d5 / 4k prefill</small></td><td>72.5 / 986 tok/s<small>unit d5 / 4k prefill</small></td><td class="up">1.52× / 1.23×<small>+51.7% / +23.0%</small></td><td class="note"><code>#198</code> wide verify (+41.8% Rust code) + <code>#267</code> opt-in Q4_K repack (0.46s load, built by Glimmer)</td></tr>
+              <tr><th scope="row">Glimmer Vision 896×896<small>4,096 patches → 1,024 tokens</small></th><td>4,090 ms<small>1,685 ms attn</small></td><td>977 ms<small>333 ms attn</small></td><td class="up">4.19×<small>5.07× attn</small></td><td class="note"><code>#235</code> Ozaki FP32 FlashAttn (<code>cos=1.0000000</code>); <code>#237</code> adds 1.42× hybrid GPU+ANE offload</td></tr>
+            </tbody>
+            <tbody>
+              <tr><th scope="row">Mistral Embed Q8_0 GEMM<small>8 shapes, idle M5 Max ABBA</small></th><td>87–1,126 µs<small>106:146 spills</small></td><td>33–727 µs<small>0:0 spills, 26.1 TF/s</small></td><td class="up">1.24×–2.86×<small>8/8 shapes</small></td><td class="note"><code>#266</code> spill-free 64×32 <code>r32c</code> tile (−66% instrs), bit-identical order, written by Glimmer</td></tr>
+              <tr><th scope="row">Gemma 4 FlashAttention<small>D=512 global, pos=4096</small></th><td>3,047 / 5,568 µs<small>60:60 spills, tg=128</small></td><td>2,053 / 4,408 µs<small>0:0 spills, tg=256</small></td><td class="up">1.26×–1.48×<small>1,868 µs idle</small></td><td class="note"><code>#270</code> 8-subgroup restructure + <code>[[dont_unroll]]</code>, 44/44 tests pass, written by Glimmer</td></tr>
+              <tr><th scope="row">Global BF16 NAX GEMM<small>8 shapes, idle M5 Max ABBA</small></th><td>0.37–2.55 ms<small>49:55 spills</small></td><td>0.30–2.27 ms<small>0:0 spills, 47.4 TF/s</small></td><td class="up">1.10×–1.26×<small>8/8 shapes</small></td><td class="note"><code>#269</code> 16-row <code>r16</code> (−83% instrs, bit-exact) + <code>shb</code> routing, written by Glimmer</td></tr>
+              <tr><th scope="row">Mistral 5 Nano short prefill<small>E2E <code>p=128</code> + split-K MQA</small></th><td>607 tok/s<small>103:135 spills</small></td><td>729 tok/s<small>0:0 spills</small></td><td class="up">1.20×<small>+20.2% E2E</small></td><td class="note"><code>#268</code> <code>nano_matrix_r16</code> (+1.2% at 1,152p, identical digest) + <code>#274</code> split-K MQA (1.15× at 1k), written by Glimmer</td></tr>
+              <tr><th scope="row">GLM53 / shared <code>_bx16</code> + IQ4_XS<small>16 small-M shapes, idle ABBA</small></th><td>8.0–30.6 TF/s<small>2,326 IQ4_XS instrs</small></td><td>9.4–35.0 TF/s<small>1,103 IQ4_XS instrs</small></td><td class="up">1.02×–1.23×<small>15/16 shapes</small></td><td class="note"><code>#271</code> <code>q4_k_bx</code> 4:4→0:0 spills, direct IQ4_XS decode (−61% ALU), written by Glimmer</td></tr>
+              <tr><th scope="row">Qwen4 Q8_0 repack &amp; decode<small>UD-IQ4_XS E2E + Q8 GEMM ABBA</small></th><td>44.3 TF/s / 121.4 tok/s<small>d3: 154–167 tok/s</small></td><td>61.2 TF/s / 124.0 tok/s<small>d3: 173–174 tok/s</small></td><td class="up">+38% / +2.1%<small>d3: +4–12%</small></td><td class="note"><code>#272</code> opt-in Q8 repack + <code>#273</code> HC <code>unpack8</code> &amp; <code>sk16</code> + <code>#256</code> single-split verify, written by Glimmer</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <dl class="takeaways">
+        <div>
+          <dt>Full-range, not 15-token bursts</dt>
+          <dd>Real coding agents live at 30k–100k+ tokens with 4 sessions active. Holding 36.5 tok/s at 100k and 84.3 tok/s across 4 streams is what makes unattended runs viable.</dd>
+        </div>
+        <div>
+          <dt>Compiler + shaders together</dt>
+          <dd>Kernel repacking got Q8_0 prefill to 1,186 tok/s; fixing Borealis register scheduling in Mesa (<code>#3312</code>) lifted the exact same binary to 1,304 tok/s (+10%) with zero shader edits.</dd>
+        </div>
+        <div>
+          <dt>Fast enough to earn its keep</dt>
+          <dd>Once 4 concurrent <code>xhigh</code> sessions ran smoothly on one box, local Glimmer shipped 10 merged GPU-kernel PRs and 35 Lean 4 proof batches in two overnight runs.</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="block" id="architecture" aria-labelledby="h-arch">
+      <h2 id="h-arch">How we got it fast enough (4 stacked layers)</h2>
+      <p class="section-lead is-answer" style="margin-top:14px">
+        <strong>Not one silver bullet.</strong> Reaching usable 4-agent local throughput took four stacked layers:
+        Glimmer's Vulkan kernels, the Borealis GPU compiler in Mesa, vision + Apple Neural Engine offload, and giving
+        the local Glimmer workers real hardware feedback tools instead of letting them fly blind.
+      </p>
+      <p class="section-lead">
+        Each layer unlocked the next: once NAX GEMMs stopped being memory-layout bound, compiler scheduling became the
+        bottleneck; once Glimmer held ~21 tok/s per stream across 4 concurrent <code>xhigh</code> coding sessions,
+        overnight multi-agent fleets became practical across both Vulkan shaders and Lean 4 proofs.
+      </p>
+
+      <div class="layers">
+        <article class="layer" id="layer-glimmer">
+          <div class="layer-head"><h3>1. Glimmer inference kernels</h3><p>Matrix-unit prefill, repacked weights, long-context attention, and tree speculation.</p></div>
+          <div class="layer-body">
+            <p class="layer-sum">Stop reading weights and KV cache over and over — feed the M5 Max matrix units directly at full precision.</p>
+            <ul class="plain">
+              <li><strong>One weight read for up to 16 tokens.</strong> Wide verify kernels read the 32 GB Q8_0 weights once for a full speculative or 4-client batch instead of repeating reads across small chunks.</li>
+              <li><strong>Repack weights once at load time.</strong> Shuffling Q8_0 and Q4_K blocks into <code>16×32</code> matrix-unit tiles takes 0.5–0.8 seconds on startup and removes on-the-fly unpacking overhead on every prefill token.</li>
+              <li><strong>100k–1M context stays fast.</strong> Sharing each KV block across 4 query rows and packing all 16 GQA heads into one matrix tile cuts 1M-token attention time by more than half.</li>
+              <li><strong>Verify a 16-token tree instead of a single line.</strong> Building a 16-node Markov draft tree from DFlash-2's existing top-16 probabilities jumps real Rust coding from 5.0 to 9.1 accepted tokens per step, bit-identical.</li>
+            </ul>
+            <details class="more">
+              <summary>Technical details: aurora-lily (17 PRs)</summary>
+              <ul class="tech">
+                <li><strong>Wide verify &amp; Ozaki FP32 NAX (<code>#198</code>, <code>#202</code>, <code>#210</code>, <code>#213</code>):</strong> replaced the register-bound <code>r4</code> Q8_0 kernel with <code>r1_m1..16</code> and an Ozaki FP16-split cooperative-matrix kernel (22-bit mantissa, exact <code>int8</code> in <code>f16</code>, bit-exact <code>m=1..16</code> invariance) — <strong>2.21×–2.73×</strong> at <code>m=12..16</code>.</li>
+                <li><strong>Load-time NAX-tile repacking &amp; INT8 prefill (<code>#231</code>, <code>#236</code>, <code>#243</code>, <code>#249</code>):</strong> 544-byte <code>Q8_0NaxTile16x32</code> tiles (0.8 s startup, 0 B extra steady VRAM) feed a zero-SMEM, zero-barrier SINT8 NAX GEMM (+48% prefill over unpacked INT8), paired with a pure-FP32 M=1 GEMV hitting ~96% of 546 GB/s DRAM bandwidth.</li>
+                <li><strong>100k–1M global attention (<code>#212</code>, <code>#232</code>, <code>#233</code>):</strong> Ozaki GQA-16 packs all 16 query heads per KV head into one NAX tile (pre-packed Q + 256-thread <code>m4</code> in <code>#232</code>), while 4-row shared-KV prefill attention (<code>#233</code>) cuts 1M global attention from 10.40 s → 4.35 s (<strong>2.39×</strong>).</li>
+                <li><strong>Batched DFlash-2 &amp; 16-node Markov tree (<code>#214</code>, <code>#234</code>, <code>#240</code>):</strong> batched assistant verification reads the 3.03 GB draft head once for 4 clients (51.2 → 24.8 ms, <strong>2.07×</strong>); best-first 16-node tree speculation reaches <strong>96.5 tok/s</strong> (9.14 tok/step) on real Rust code with identical greedy digests.</li>
+                <li><strong>Q8_0 GGUF + ATEM tool calling (<code>#199</code>, <code>#201</code>, <code>#205</code>):</strong> unlocked <code>Q8_0</code> checkpoints and resolved dotted ATEM tool names so <code>pi</code> / T3 Code agents could drive local tools cleanly.</li>
+              </ul>
+            </details>
+          </div>
+          <ul class="nums" aria-label="Glimmer kernels: measured">
+            <li><span class="n-name">Real-code decode (4k ctx)</span><span class="n-flow"><i><span class="sr-only">from </span>56.0 →</i> 96.5 tok/s<em>1.72×</em></span></li>
+            <li><span class="n-name">1M FlashAttention (512 rows)</span><span class="n-flow"><i><span class="sr-only">from </span>10.40 →</i> 4.35 s<em>2.39×</em></span></li>
+            <li><span class="n-name">4-client aggregate decode</span><span class="n-flow"><i><span class="sr-only">from </span>37.1 →</i> 84.3 tok/s<em>2.27×</em></span></li>
+          </ul>
+        </article>
+
+        <article class="layer" id="layer-mesa">
+          <div class="layer-head"><h3>2. Borealis GPU compiler (Mesa)</h3><p>Fixing register pressure and matrix-unit scheduling inside the open-source Linux driver.</p></div>
+          <div class="layer-body">
+            <p class="layer-sum">Fixing two code-generation bugs in Mesa sped up the exact same aurora-lily binary by +10% to +12% end-to-end.</p>
+            <ul class="plain">
+              <li><strong>Stop carrying dead coordinates through the hot loop.</strong> The Borealis compiler kept output tile coordinates alive inside the inner multiply loop even though they were only needed at the very end, eating 12 half-registers on every matrix pass.</li>
+              <li><strong>Don't over-issue matrix instructions past occupancy limits.</strong> Uncapped instruction-level parallelism pushed register usage above 207 GPRs, dropping resident threads from 512 to 384 per core — capping it lifted pure GEMM throughput by +17.8%.</li>
+            </ul>
+            <details class="more">
+              <summary>Technical details: aurora-silicon/mesa#3312</summary>
+              <ul class="tech">
+                <li><strong>Dead coordinate sinking (<code>agx_opt_licm.c</code>):</strong> sinks pure epilogue coordinate DAGs (<code>gl_WorkGroupID</code> / <code>gl_SubgroupInvocationID</code> math) out of loop bodies when only consumed after loop exit, freeing 12 half-registers inside M5 NAX GEMM loops.</li>
+                <li><strong>M5 <code>matmad16</code> ILP cap (<code>agx_pressure_schedule.c</code>):</strong> aligns pre-RA scheduling to M5 occupancy tiers so repacked INT8 NAX GEMMs stay in the 512-thread tier instead of spilling down to 384 threads — lifting the GEMM layer from <strong>59.4 → 70.0 TFLOP/s (+17.8%)</strong> and full Glimmer E2E prefill by <strong>+9.9% (4k), +11.8% (16k), and +9.6% (100k)</strong> with zero shader edits.</li>
+              </ul>
+            </details>
+          </div>
+          <ul class="nums" aria-label="Mesa compiler: measured">
+            <li><span class="n-name">Repacked INT8 GEMM layer</span><span class="n-flow"><i><span class="sr-only">from </span>59.4 →</i> 70.0 TF/s<em>+17.8%</em></span></li>
+            <li><span class="n-name">Q8_0 16k E2E prefill</span><span class="n-flow"><i><span class="sr-only">from </span>1,118 →</i> 1,250 tok/s<em>+11.8%</em></span></li>
+            <li><span class="n-name">Q8_0 100k E2E prefill</span><span class="n-flow"><i><span class="sr-only">from </span>841 →</i> 922 tok/s<em>+9.6%</em></span></li>
+          </ul>
+        </article>
+
+        <article class="layer" id="layer-vision">
+          <div class="layer-head"><h3>3. Vision &amp; H17 ANE offload</h3><p>50-layer ViT support, Ozaki FlashAttention, and concurrent GPU + Neural Engine execution.</p></div>
+          <div class="layer-body">
+            <p class="layer-sum">Multimodal input went from not implemented to 4.19× faster — plus live H17 Apple Neural Engine qualification.</p>
+            <ul class="plain">
+              <li><strong>Full vision support on Day 1.</strong> Added Glimmer 1.5's 50-layer ViT encoder and 3-layer projector (<code>mmproj</code> GGUF, 2.06 GB resident) so local coding agents can inspect screenshots directly.</li>
+              <li><strong>5× faster full-image attention.</strong> Moving the ViT's 4,096-patch attention onto Ozaki FP32 cooperative matrices cut 896×896 encoding from 4.09 seconds down to 0.98 seconds at <code>cos = 1.0000000</code>.</li>
+              <li><strong>GPU + H17 ANE working together.</strong> Split high-res ViT patches across Borealis Vulkan and Apple's H17 Neural Engine over zero-copy <code>dma-buf + SYNC_FD</code> fences (1.42× hybrid offload), and qualified M5 Max's H17 ANE in <code>vane</code> (<code>#215</code>, <code>#216</code>).</li>
+            </ul>
+            <details class="more">
+              <summary>Technical details: aurora-lily (#203, #235, #237, #239) &amp; vane (#215, #216)</summary>
+              <ul class="tech">
+                <li><strong>Vision pipeline (<code>#203</code>) + Ozaki FlashAttention (<code>#235</code>):</strong> 4,096-patch attention dropped <strong>1,685 → 333 ms (5.07×)</strong>; end-to-end 50-layer ViT + projector dropped <strong>4,090 → 977 ms (4.19×)</strong> with exact cosine similarity <code>1.0000000</code>.</li>
+                <li><strong>H16/H17 ANE + hybrid GPU/ANE (<code>#237</code>, <code>#239</code>):</strong> fused 128-byte NE GELU LUT epilogues onto quantized 1×1 convolutions and overlapped GPU + ANE patch subsets over <code>dma-buf + SYNC_FD</code> (<strong>1.42×</strong> on 896×896, zero ANE errors), with proper non-Vulkan ANE RAM accounting and graceful fallback.</li>
+                <li><strong>M5 Max H17 ANE qualification (<code>vane#215</code>, <code>vane#216</code>):</strong> documented live T6050 / J775c H17 silicon bring-up and evidence pins in the formally verified <code>vane</code> compiler.</li>
+              </ul>
+            </details>
+          </div>
+          <ul class="nums" aria-label="Vision and ANE: measured">
+            <li><span class="n-name">896×896 end-to-end vision</span><span class="n-flow"><i><span class="sr-only">from </span>4,090 →</i> 977 ms<em>4.19×</em></span></li>
+            <li><span class="n-name">4,096-patch ViT attention</span><span class="n-flow"><i><span class="sr-only">from </span>1,685 →</i> 333 ms<em>5.07×</em></span></li>
+            <li><span class="n-name">Hybrid GPU + H17 ANE</span><span class="n-flow">0 errors<em>1.42×</em></span></li>
+          </ul>
+        </article>
+
+        <article class="layer" id="layer-fleet">
+          <div class="layer-head"><h3>4. Making local agents actually productive</h3><p>Why Wave 1 struggled blind — and how fast local tooling turned 4 workers into an overnight factory.</p></div>
+          <div class="layer-body">
+            <p class="layer-sum">Local 30B agents fail when they guess blind; give them a 1.5-second compiler/proof oracle and they ship real PRs.</p>
+            <ul class="plain">
+              <li><strong>No flying blind.</strong> Early Glimmer workers without access to the M5 Max guessed at kernel changes and shipped bugs. Adding <code>studio-lily-shaderdb</code> (1.5 s Borealis register/spill printout) and flock-serialized <code>studio-lily-test</code> turned them into disciplined kernel engineers.</li>
+              <li><strong>Same pattern worked on Lean 4 proofs.</strong> On Night 2 in <code>vane</code>, the Lean 4 kernel + <code>lake shake</code> acted as an unforgiving ground-truth oracle, letting 4 parallel Glimmer workers stack 35 verified refactors without breaking a single theorem.</li>
+              <li><strong>Strict final verification gate.</strong> Shared-GPU microbenches still hid noise: stopping the server for one 40-minute idle-GPU A/B pass caught 4 regressions before opening PRs, and all 10 verified PRs merged upstream the same day.</li>
+            </ul>
+            <details class="more">
+              <summary>What we changed in the harness between Wave 1 and Nights 1–2</summary>
+              <ul class="tech">
+                <li><strong>Fast local feedback tools (<code>zuffie-nixos</code>):</strong> packaged native <code>glslc</code> + <code>zuffie-cargo</code> (eliminating slow cross-arch builds), <code>studio-lily-shaderdb</code> (live Borealis AGX3 instruction/GPR/spill/thread stats in ~1.5 s), and flock-serialized <code>studio-lily-test</code> (single-process ABBA runs on real M5 Max).</li>
+                <li><strong>Reasoning budget &amp; queue discipline:</strong> bumped Glimmer from default to <code>thinking: xhigh</code>, kept 4 slots continuously filled instead of waiting on waves, and required every worker to report both <em>shipped</em> and <em>discarded</em> experiments with real hardware numbers.</li>
+              </ul>
+            </details>
+          </div>
+          <ul class="nums" aria-label="Local agent harness: measured">
+            <li><span class="n-name">Night 1: aurora-lily shaders</span><span class="n-flow">10 merged PRs<em>22 runs</em></span></li>
+            <li><span class="n-name">Night 2: vane Lean 4 proofs</span><span class="n-flow">35 batches<em>467/467 pass</em></span></li>
+            <li><span class="n-name">Idle-GPU final gate</span><span class="n-flow">4 caught<em>0 bad PRs</em></span></li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="block" id="rails" aria-labelledby="h-rails">
+      <div class="flexhead">
+        <h2 id="h-rails">Inside the 128 GB unified memory</h2>
+        <div class="mode" role="radiogroup" aria-label="Show memory as">
+          <label class="is-checked"><input type="radio" name="railmode" id="rail-gb" checked>Gigabytes</label>
+          <label><input type="radio" name="railmode" id="rail-pct">% of 128 GB</label>
+        </div>
+      </div>
+      <p class="section-lead">
+        Exact figures from <code>aurora-lily</code> on the 128 GB Mac Studio (<code>--max-seq 1048576</code>,
+        <code>--checkpoints-per-session 3</code>, <code>--mtp-drafts 5</code>, <code>--vision auto</code>).
+        Choose a segment to trace how 30B Q8_0 weights, vision, and 1M-token KV caches share one unified pool with zero swap.
+      </p>
+
+      <div class="chart" id="rail-box">
+        <div class="rail-legend" role="group" aria-label="Highlight one memory component">
+          <button class="rail-chip" type="button" aria-pressed="false" data-rail="llm"><i class="swatch" style="background:var(--rail-llm)"></i>30B Q8_0 + DFlash-2 <span class="code">32.6 GB</span></button>
+          <button class="rail-chip" type="button" aria-pressed="false" data-rail="vision"><i class="swatch" style="background:var(--rail-vision)"></i>Vision tower <span class="code">mmproj</span></button>
+          <button class="rail-chip" type="button" aria-pressed="false" data-rail="kv"><i class="swatch" style="background:var(--rail-kv)"></i>Session KV cache <span class="code">f16 · 14.5 GB/1M</span></button>
+          <button class="rail-chip" type="button" aria-pressed="false" data-rail="scratch"><i class="swatch" style="background:var(--rail-scratch)"></i>Scratch &amp; OS <span class="code">18.0 GB</span></button>
+          <button class="rail-chip" type="button" aria-pressed="false" data-rail="free"><i class="swatch" style="background:var(--rail-free)"></i>Free KV headroom <span class="code">WorkingSet</span></button>
+        </div>
+        <p class="rail-readout" id="rail-readout" aria-live="polite">Numbers in the bars are gigabytes (or share of 128 GB). With weights, vision, and draft head resident, 66.7 GB remains for session KV cache — enough for four concurrent long-context coding agents with zero swapins or swapouts.</p>
+
+        <div class="rail-row">
+          <div class="cmp-name"><strong>Server idle, ready</strong><small>Model + vision + DFlash-2 loaded</small></div>
+          <div class="rail-plot"><div class="rail-track"><div class="rail-seg" data-rail="llm" title="30B Q8_0 + DFlash-2: 32.6 GB (25.5%)" style="--c:var(--rail-llm);--a:25.50%"><b><span class="r-g">32.6</span><span class="r-p">26%</span></b></div><div class="rail-seg" data-rail="vision" title="Vision tower (mmproj): 2.1 GB (1.6%)" style="--c:var(--rail-vision);--a:1.61%"><b><span class="r-g">2.1</span><span class="r-p">2%</span></b></div><div class="rail-seg is-zero" data-rail="kv" title="Session KV cache: 0.0 GB (0%)" style="--c:var(--rail-kv);--a:0%"><b></b></div><div class="rail-seg" data-rail="scratch" title="Scratch (0.3 GB) + OS/working-set reserve (17.7 GB): 18.0 GB (14.1%)" style="--c:var(--rail-scratch);--a:14.07%"><b><span class="r-g">18.0</span><span class="r-p">14%</span></b></div><div class="rail-seg is-dark" data-rail="free" title="Available KV cache &amp; headroom: 75.3 GB (58.8%)" style="--c:var(--rail-free);--a:58.82%"><b><span class="r-g">75.3 free</span><span class="r-p">59% free</span></b></div></div></div>
+          <div class="rail-total"><span class="r-g">35.0 GB</span><span class="r-p">27.4%</span><small>lily resident</small></div>
+        </div>
+
+        <div class="rail-row">
+          <div class="cmp-name"><strong>1× 1M-token session</strong><small>1,048,576 ctx + 3 checkpoints</small></div>
+          <div class="rail-plot"><div class="rail-track"><div class="rail-seg" data-rail="llm" title="30B Q8_0 + DFlash-2: 32.6 GB (25.5%)" style="--c:var(--rail-llm);--a:25.50%"><b><span class="r-g">32.6</span><span class="r-p">26%</span></b></div><div class="rail-seg" data-rail="vision" title="Vision tower (mmproj): 2.1 GB (1.6%)" style="--c:var(--rail-vision);--a:1.61%"><b><span class="r-g">2.1</span><span class="r-p">2%</span></b></div><div class="rail-seg" data-rail="kv" title="1M-token KV cache (f16, 3 checkpoints): 14.5 GB (11.3%)" style="--c:var(--rail-kv);--a:11.34%"><b><span class="r-g">14.5</span><span class="r-p">11%</span></b></div><div class="rail-seg" data-rail="scratch" title="Scratch + OS reserve: 18.0 GB (14.1%)" style="--c:var(--rail-scratch);--a:14.07%"><b><span class="r-g">18.0</span><span class="r-p">14%</span></b></div><div class="rail-seg is-dark" data-rail="free" title="Remaining headroom: 60.8 GB (47.5%)" style="--c:var(--rail-free);--a:47.48%"><b><span class="r-g">60.8 free</span><span class="r-p">47% free</span></b></div></div></div>
+          <div class="rail-total"><span class="r-g">49.5 GB</span><span class="r-p">38.7%</span><small>lily resident</small></div>
+        </div>
+
+        <div class="rail-row">
+          <div class="cmp-name"><strong>4 overnight coding agents</strong><small>Live telemetry at 09:08 CET, 0 swap</small></div>
+          <div class="rail-plot"><div class="rail-track"><div class="rail-seg" data-rail="llm" title="30B Q8_0 + DFlash-2: 32.6 GB (25.5%)" style="--c:var(--rail-llm);--a:25.50%"><b><span class="r-g">32.6</span><span class="r-p">26%</span></b></div><div class="rail-seg" data-rail="vision" title="Vision tower (mmproj): 2.1 GB (1.6%)" style="--c:var(--rail-vision);--a:1.61%"><b><span class="r-g">2.1</span><span class="r-p">2%</span></b></div><div class="rail-seg" data-rail="kv" title="Active multi-agent KV cache + checkpoints: 41.7 GB (32.6%)" style="--c:var(--rail-kv);--a:32.58%"><b><span class="r-g">41.7</span><span class="r-p">33%</span></b></div><div class="rail-seg" data-rail="scratch" title="Scratch + OS reserve: 18.0 GB (14.1%)" style="--c:var(--rail-scratch);--a:14.07%"><b><span class="r-g">18.0</span><span class="r-p">14%</span></b></div><div class="rail-seg is-dark" data-rail="free" title="Remaining headroom: 33.6 GB (26.2%)" style="--c:var(--rail-free);--a:26.24%"><b><span class="r-g">33.6 free</span><span class="r-p">26% free</span></b></div></div></div>
+          <div class="rail-total"><span class="r-g">76.7 GB</span><span class="r-p">59.9%</span><small>0 swapins</small></div>
+        </div>
+
+        <div class="rail-row">
+          <div class="cmp-name"><strong>Full 66.7 GB KV ceiling</strong><small>4.6× 1M-token sessions resident</small></div>
+          <div class="rail-plot"><div class="rail-track"><div class="rail-seg" data-rail="llm" title="30B Q8_0 + DFlash-2: 32.6 GB (25.5%)" style="--c:var(--rail-llm);--a:25.50%"><b><span class="r-g">32.6</span><span class="r-p">26%</span></b></div><div class="rail-seg" data-rail="vision" title="Vision tower (mmproj): 2.1 GB (1.6%)" style="--c:var(--rail-vision);--a:1.61%"><b><span class="r-g">2.1</span><span class="r-p">2%</span></b></div><div class="rail-seg" data-rail="kv" title="Full WorkingSet session cache ceiling: 66.7 GB (52.1%)" style="--c:var(--rail-kv);--a:52.11%"><b><span class="r-g">66.7</span><span class="r-p">52%</span></b></div><div class="rail-seg" data-rail="scratch" title="Scratch + OS reserve: 18.0 GB (14.1%)" style="--c:var(--rail-scratch);--a:14.07%"><b><span class="r-g">18.0</span><span class="r-p">14%</span></b></div><div class="rail-seg is-dark" data-rail="free" title="Buffer above working set: 8.6 GB (6.7%)" style="--c:var(--rail-free);--a:6.71%"><b><span class="r-g">8.6</span><span class="r-p">7%</span></b></div></div></div>
+          <div class="rail-total"><span class="r-g">101.7 GB</span><span class="r-p">79.5%</span><small>lily max</small></div>
+        </div>
+
+        <script type="application/json" id="rail-notes">{
+  "llm": {
+    "label": "30B Q8_0 weights + DFlash-2 draft head.",
+    "text": "32.64 GB resident in unified memory (28 GiB Q8_0 GGUF + 3.03 GB 5-layer DFlash-2 assistant + embeddings). Loaded in 4.1 seconds on startup; --repack-q8 reshuffles into 16x32 NAX tiles in 0.8 s with 0 B extra steady-state VRAM."
+  },
+  "vision": {
+    "label": "Vision tower (mmproj Q8_0).",
+    "text": "2.06 GB resident for all 50 ViT blocks + 3-layer projector. Kept permanently loaded alongside the LLM so multimodal agents incur zero cold-load latency."
+  },
+  "kv": {
+    "label": "Session KV cache (f16, 16:1 GQA).",
+    "text": "14.52 GB for a full 1,048,576-token session with 3 checkpoints (Glimmer's 13 global layers + 2,048-token sliding window keep 1M context remarkably compact). Overnight 4-agent coding peaked at 41.7 GB / 66.7 GB with zero swap."
+  },
+  "scratch": {
+    "label": "Runtime scratch & Linux OS reserve.",
+    "text": "0.32 GB of lily scratch allocations plus ~17.7 GB reserved outside lily's 110.31 GB working-set budget for Linux page cache, Vulkan driver heaps, and NixOS services."
+  },
+  "free": {
+    "label": "Free KV & working-set headroom.",
+    "text": "Unused capacity inside the 128 GB pool — enough to absorb simultaneous cargo release builds and serialized studio-lily-test GPU runs without touching swap."
+  }
+}</script>
+      </div>
+
+      <div class="notes">
+        <div>
+          <h3>Why 128 GB mattered for overnight multi-agent work</h3>
+          <p>
+            A 30B <code>Q8_0</code> model + <code>mmproj</code> vision + DFlash-2 only takes <strong>35.0 GB</strong>,
+            leaving <strong>66.7 GB</strong> of warm KV cache budget. That fits <strong>4.6 full 1M-token sessions</strong>
+            or dozens of 30k–80k coding threads in RAM simultaneously (10 live agent sessions up to 80k used just
+            <code>5.3 / 66.7 GB</code>), so switching between four parallel workers never evicted prefixes to disk.
+          </p>
+        </div>
+        <div>
+          <h3>And upstream kept improving Glimmer after (Dec 22–28)</h3>
+          <p>
+            Right after our 80-hour window, upstream (<code>erikwb</code> &amp; <code>kaczordodgers</code>)
+            extended these same building blocks even further across <code>aurora-lily</code>'s unified
+            <code>GraphModel</code> engine.
+          </p>
+          <details class="more">
+            <summary>Notable upstream follow-up PRs (Dec 22–28)</summary>
+            <ul class="tech">
+              <li><strong>Glimmer &amp; DFlash-2 follow-ups:</strong> unified <code>GraphModel</code> sync (<a href="https://github.com/aurora-silicon/aurora-lily/pull/275" target="_blank" rel="noopener noreferrer"><code>#275</code></a>, <a href="https://github.com/aurora-silicon/aurora-lily/pull/279" target="_blank" rel="noopener noreferrer"><code>#279</code></a>), reusing packed inputs in wide Q4_K/linear verification (<a href="https://github.com/aurora-silicon/aurora-lily/pull/356" target="_blank" rel="noopener noreferrer"><code>#356</code></a>, <a href="https://github.com/aurora-silicon/aurora-lily/pull/366" target="_blank" rel="noopener noreferrer"><code>#366</code></a>, <a href="https://github.com/aurora-silicon/aurora-lily/pull/374" target="_blank" rel="noopener noreferrer"><code>#374</code></a>), and batched DFlash-2 QK-norm/RoPE/ring-KV + 16-row LM head (<a href="https://github.com/aurora-silicon/aurora-lily/pull/333" target="_blank" rel="noopener noreferrer"><code>#333</code></a>, <a href="https://github.com/aurora-silicon/aurora-lily/pull/348" target="_blank" rel="noopener noreferrer"><code>#348</code></a>, <a href="https://github.com/aurora-silicon/aurora-lily/pull/375" target="_blank" rel="noopener noreferrer"><code>#375</code></a>).</li>
+              <li><strong>Cross-model adoption:</strong> multi-branch DFlash-2 tree speculation &amp; cost-aware <code>VerifyCost</code> pruning ported to Qwen4 (<a href="https://github.com/aurora-silicon/aurora-lily/pull/310" target="_blank" rel="noopener noreferrer"><code>#310</code></a>, <a href="https://github.com/aurora-silicon/aurora-lily/pull/313" target="_blank" rel="noopener noreferrer"><code>#313</code></a>, <a href="https://github.com/aurora-silicon/aurora-lily/pull/316" target="_blank" rel="noopener noreferrer"><code>#316</code></a>), defaulting BF16 <code>shb4</code> on saturated shapes (<a href="https://github.com/aurora-silicon/aurora-lily/pull/308" target="_blank" rel="noopener noreferrer"><code>#308</code></a>), and shared Q8 verification loads (<a href="https://github.com/aurora-silicon/aurora-lily/pull/380" target="_blank" rel="noopener noreferrer"><code>#380</code></a>).</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="methodology" aria-labelledby="h-method">
+      <h2 id="h-method">How this was measured</h2>
+      <p class="section-lead" style="margin-top:14px">
+        One Mac Studio, same NixOS host, interleaved A/B pairs, and a hard rule: no PR merges on shared-GPU microbench
+        numbers alone — every shipped branch had to clear an idle-GPU pass with identical greedy outputs.
+      </p>
+      <div class="method-list">
+        <details class="method">
+          <summary>Test machine, kernel, driver, and server setup</summary>
+          <div class="m-body">
+            <p>
+              All hardware benchmarks ran on an <strong>Apple Mac Studio M5 Max (<code>J775c · T6050</code>, 128 GB
+              LPDDR5X unified memory, 40-core Borealis GPU, H17 ANE)</strong> running <strong>NixOS</strong> on Linux
+              <code>7.3.0-studio-m5-924a852b9434</code> and <strong>Mesa 27.0 Borealis Vulkan</strong>
+              (<code>3267cdb75f50</code> baseline, then patched with <code>mesa#3312</code>).
+            </p>
+            <p>
+              The live server ran <code>Muse-Glimmer-1.5-30B-Q8_0.gguf</code> with <code>mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf</code>,
+              DFlash-2 assistant (<code>--mtp-drafts 5</code>), <code>--max-seq 1048576</code>, and
+              <code>--checkpoints-per-session 3</code>. Local agents ran from a separate x86_64 NixOS workstation
+              (<code>zuffie</code>) over Tailscale, compiling shaders or Lean 4 modules locally and running serialized
+              GPU checks via <code>studio-lily-shaderdb</code> and <code>studio-lily-test</code>.
+            </p>
+          </div>
+        </details>
+        <details class="method">
+          <summary>Why we measure the full range, not the first 15 tokens</summary>
+          <div class="m-body">
+            <p>
+              Short 15-token benchmarks hide almost every real bottleneck of coding agents: at 64 tokens, KV attention
+              is invisible, cache-warm weights flatter small-M kernels, and speculative drafting looks fast even when
+              multi-client verification collapses.
+            </p>
+            <p>
+              Here, every Glimmer change was tested across <strong>4k, 16k, and 100k–1M token contexts</strong>,
+              real Rust source prompts (<code>src/dflash2.rs</code>, <code>graph.rs</code>), <strong>1–4 concurrent
+              sessions</strong> (<code>m=1..16</code>), and full <strong>896×896 (4,096-patch) vision</strong>.
+              Greedy 64-bit token digests were checked between baseline and optimized arms so accuracy regressions
+              could not disguise themselves as speedups.
+            </p>
+          </div>
+        </details>
+        <details class="method">
+          <summary>Why stopping the server for idle-GPU A/B mattered</summary>
+          <div class="m-body">
+            <p>
+              During Night 1's 4-agent GPU kernel run, the M5 Max GPU was serving four live <code>xhigh</code> Glimmer streams
+              while simultaneously running serialized ABBA microbenchmarks. Single-process ABBA minimums filtered most
+              jitter, but not all of it: four branches that looked like clean wins under shared load turned out to be
+              flat or regressive once <code>aurora-lily.service</code> was stopped for isolated <code>lily-bench</code> runs.
+            </p>
+            <p>
+              Stopping the service for a single 40-minute idle verification pass caught all four before any PR was opened
+              and confirmed that the remaining nine PRs (<code>#266–#274</code>) were rock-solid — all nine merged
+              upstream the same afternoon.
+            </p>
+          </div>
+        </details>
+        <details class="method">
+          <summary>What the names mean</summary>
+          <div class="m-body">
+            <dl class="names">
+              <dt>Borealis / AGX3</dt><dd>The open-source Linux Vulkan driver and compiler stack for Apple M5-family GPUs in Mesa.</dd>
+              <dt>NAX</dt><dd>Apple M5's hardware 16×16 cooperative-matrix units (<code>coopMatMulAdd</code> in FP16 and INT8).</dd>
+              <dt>Ozaki split</dt><dd>Splitting an FP32 value into two FP16 halves (<code>hi + lo · 2^-11</code>) to reach ~22-bit mantissa accuracy on FP16 matrix units.</dd>
+              <dt>DFlash-2</dt><dd>Muse Glimmer 1.5's 5-layer parallel block-diffusion draft assistant for speculative decoding.</dd>
+              <dt>16-node Markov tree</dt><dd>Drafting a small probability tree instead of one linear chain and verifying all 16 nodes in a single matrix-unit pass.</dd>
+              <dt>Vane</dt><dd>Our formally verified Lean 4 compiler (zero Mathlib) targeting Apple's H16/H17 Neural Engine on Linux.</dd>
+              <dt>shaderdb</dt><dd>Mesa's compiler stats printout: instruction count, GPR usage, resident threads per core, scratch bytes, and register spills.</dd>
+              <dt>ABBA</dt><dd>Alternating baseline and candidate inside one process (A, B, B, A…) so thermal drift cancels out.</dd>
+              <dt>J775c / T6050</dt><dd>Apple's internal board and SoC identifiers for the Mac Studio M5 Max.</dd>
+            </dl>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section class="block" id="feed-section" aria-labelledby="h-ledger">
+      <h2 id="h-ledger">Changelog</h2>
+      <p class="section-lead" style="margin-top:14px">
+        All <strong>34 merged PRs</strong> from the first 80 hours (31 in <code>aurora-silicon/aurora-lily</code>,
+        1 in <code>aurora-silicon/mesa</code>, 2 in <code>aurora-silicon/vane</code>) plus 5 milestones.
+        Click <strong>Built by Glimmer</strong> to filter directly to the 10 PRs authored by local Muse Glimmer 1.5 agents.
+      </p>
+
+      <div class="ledger-tools" aria-label="Filter the changelog">
+        <div class="filter-group" role="group" aria-label="Category filters">
+          <button class="filter-btn active" data-filter="all" type="button" aria-pressed="true">All</button>
+          <button class="filter-btn" data-filter="by-glimmer" type="button" aria-pressed="false">Built by Glimmer (10)</button>
+          <button class="filter-btn" data-filter="milestone" type="button" aria-pressed="false">Milestones</button>
+          <button class="filter-btn" data-filter="glimmer" type="button" aria-pressed="false">Glimmer Engine</button>
+          <button class="filter-btn" data-filter="vision" type="button" aria-pressed="false">Vision &amp; ANE</button>
+          <button class="filter-btn" data-filter="mesa" type="button" aria-pressed="false">Mesa</button>
+          <button class="filter-btn" data-filter="vane" type="button" aria-pressed="false">Vane</button>
+        </div>
+        <input class="ledger-search" id="feed-search" type="search" placeholder="Search 39 entries" aria-label="Search the changelog">
+      </div>
+
+      <div class="ledger" id="feed">
+        <article class="ledger-row is-milestone" id="ms-5" data-tags="milestone vane" data-search="milestone 5 night 2 vane lean 4 formal proof fleet 35 batches 467 proofs -143.6 mib olean.private">
+          <div class="ledger-status"><span class="pill pill-milestone">Milestone</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">Hour 80 · Night 2 local Glimmer fleet (vane Lean 4)</span>
+              <a class="ledger-title" href="#vane-fleet">35 Lean 4 formal-proof batches completed overnight (467/467 PASS, −143.6 MiB)</a>
+            </div>
+            <p class="ledger-summary">4 parallel local Muse Glimmer 1.5 workers ran for 12 hours on aurora-silicon/vane (feat/c0-6-vane-server, 36 commits): split 3k–6.9k LOC proof monoliths into ≤1.2k LOC submodules (only 2 files &gt;1.2k left), purged 85+ import all lines, and cut 143.6 MiB of .olean.private proof-term bloat with lake shake exit 0.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-22T08:29:00Z">2026-12-22</time>
+        </article>
+
+        <article class="ledger-row" id="pr-vane-216" data-tags="vane vision" data-search="aurora-silicon/vane#216 docs evidence roadmap mac studio m5 max t6050 j775c h17 ane qualification">
+          <div class="ledger-status"><span class="pill pill-vane">Vane · Merged</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/vane#216</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/vane/pull/216" target="_blank" rel="noopener noreferrer">docs(evidence,roadmap): add Mac Studio M5 Max (T6050 / J775c) H17 qualification</a>
+            </div>
+            <p class="ledger-summary">Records live Mac Studio M5 Max (J775c / T6050) H17 Apple Neural Engine qualification evidence in the verified vane compiler.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-21T15:40:28Z">2026-12-21</time>
+        </article>
+
+        <article class="ledger-row" id="pr-vane-215" data-tags="vane vision" data-search="aurora-silicon/vane#215 docs evidence roadmap t6050 m5 max j714c h17 ane qualification">
+          <div class="ledger-status"><span class="pill pill-vane">Vane · Merged</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/vane#215</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/vane/pull/215" target="_blank" rel="noopener noreferrer">docs(evidence,roadmap): add T6050 (M5 Max, J714c) H17 qualification (#213)</a>
+            </div>
+            <p class="ledger-summary">Adds T6050 (M5 Max, J714c) H17 Neural Engine qualification and roadmap evidence.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-21T14:39:04Z">2026-12-21</time>
+        </article>
+
+        <article class="ledger-row is-milestone" id="ms-4" data-tags="milestone" data-search="milestone 4 night 1 idle-gpu verification 10 glimmer-authored prs merged mistral embed gemma 4 mistral 5 nano qwen4 glm53">
+          <div class="ledger-status"><span class="pill pill-milestone">Milestone</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">Hour 63 · Night 1 local Glimmer fleet harvest</span>
+              <a class="ledger-title" href="#glimmer-prs">10 idle-verified GPU-kernel PRs written by Glimmer merge upstream (4 noisy ones caught)</a>
+            </div>
+            <p class="ledger-summary">Stopped aurora-lily.service for isolated M5 Max verification: confirmed 1.24–2.86× on Mistral Embed, +23% Q4_K Glimmer prefill, +20.2% Mistral 5 short prefill, 1.10–1.26× global BF16 GEMM, and 1.26–1.48× Gemma 4 FlashAttention — while catching 4 contention-masked regressions before opening PRs. All 10 merged the same afternoon.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-21T16:30:00Z">2026-12-21</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-274" data-tags="by-glimmer" data-search="aurora-silicon/aurora-lily#274 built by glimmer mistral5 split-k sparse attention short decode passes nano_mqa">
+          <div class="ledger-status"><span class="pill pill-glimmer">Glimmer PR</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#274 · Built by local Glimmer</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/274" target="_blank" rel="noopener noreferrer">mistral5: split-K sparse attention for short decode passes</a>
+            </div>
+            <p class="ledger-summary">8-split MQA (128 WGs vs 16) with single-barrier batched combine: 1.15× at 1k keys, zero regression at 256, identical greedy digests on 4k E2E speculative decode.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-21T16:30:33Z">2026-12-21</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-273" data-tags="by-glimmer" data-search="aurora-silicon/aurora-lily#273 built by glimmer qwen4 unpack8 hc down decode 512-thread sk16 cmat narrow q8_0">
+          <div class="ledger-status"><span class="pill pill-glimmer">Glimmer PR</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#273 · Built by local Glimmer</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/273" target="_blank" rel="noopener noreferrer">qwen4: unpack8 HC down decode and 512-thread SK16 CMAT for narrow Q8_0</a>
+            </div>
+            <p class="ledger-summary">Native shader_int8-guarded unpack8 HC down (1.13× m=1) and 512-thread SK16 CMAT (1.24–1.28× N=512); +0.6% d=0 and 154–167 → 173–174 tok/s d=3 E2E.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-21T16:29:03Z">2026-12-21</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-272" data-tags="by-glimmer" data-search="aurora-silicon/aurora-lily#272 built by glimmer qwen4 opt-in q8_0naxtile16x32 repacking bf16 int8 nax prefill decode">
+          <div class="ledger-status"><span class="pill pill-glimmer">Glimmer PR</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#272 · Built by local Glimmer</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/272" target="_blank" rel="noopener noreferrer">qwen4: add opt-in Q8_0NaxTile16x32 repacking with BF16-I/O INT8 NAX prefill and decode</a>
+            </div>
+            <p class="ledger-summary">Load-time Q8_0 repacking behind --repack-q8: +33–38% on Q8_0 GEMM ABBA (44.3 → 61.2 TF/s), +0.8% prefill and +2.1% decode E2E even on UD-IQ4_XS.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-21T16:30:44Z">2026-12-21</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-271" data-tags="by-glimmer glimmer" data-search="aurora-silicon/aurora-lily#271 built by glimmer glm53 pairwise b-tile staging spill-free bx16 small-m tile direct iq4_xs decode">
+          <div class="ledger-status"><span class="pill pill-glimmer">Glimmer PR</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#271 · Built by local Glimmer</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/271" target="_blank" rel="noopener noreferrer">glm53: pairwise B-tile staging, spill-free _bx16 small-M tile, and direct iq4_xs decode</a>
+            </div>
+            <p class="ledger-summary">Eliminates q4_k_bx spills (4:4 → 0:0), wins 15/16 small-M shapes (+2–23%) via spill-free _bx16, and cuts glm53_gemm_iq4_xs instructions by 53% (−61% ALU).</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-21T16:29:29Z">2026-12-21</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-270" data-tags="by-glimmer" data-search="aurora-silicon/aurora-lily#270 built by glimmer gemma4 spill-free matrix-unit prefill attention tg=256">
+          <div class="ledger-status"><span class="pill pill-glimmer">Glimmer PR</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#270 · Built by local Glimmer</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/270" target="_blank" rel="noopener noreferrer">gemma4: spill-free matrix-unit prefill attention at tg=256</a>
+            </div>
+            <p class="ledger-summary">8 subgroups + [[dont_unroll]] cuts D=512 spills 60:60 → 0:0 (239 → 207 GPRs, 512 thr) and D=256 7:7 → 0:0 (640 thr), winning 1.26–1.48× on global prefill.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-21T16:29:13Z">2026-12-21</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-269" data-tags="by-glimmer" data-search="aurora-silicon/aurora-lily#269 built by glimmer gemm spill-free 16-row bf16 nax kernel shared-b wide deep shapes">
+          <div class="ledger-status"><span class="pill pill-glimmer">Glimmer PR</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#269 · Built by local Glimmer</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/269" target="_blank" rel="noopener noreferrer">gemm: add spill-free 16-row BF16 NAX kernel and restrict shared-B to wide/deep shapes</a>
+            </div>
+            <p class="ledger-summary">Cuts global BF16 NAX GEMM from 4,406 → 763 instrs (−83%) and 49:55 → 0:0 spills, bit-exact; beats baseline on 8/8 shapes by 1.10–1.26× (up to 47.4 TF/s).</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-21T16:30:27Z">2026-12-21</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-268" data-tags="by-glimmer" data-search="aurora-silicon/aurora-lily#268 built by glimmer mistral5 spill-free 16-row nano_matrix_r16 short prefill chunks">
+          <div class="ledger-status"><span class="pill pill-glimmer">Glimmer PR</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#268 · Built by local Glimmer</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/268" target="_blank" rel="noopener noreferrer">mistral5: add spill-free 16-row nano_matrix_r16 for short prefill chunks</a>
+            </div>
+            <p class="ledger-summary">Eliminates 103:135 spills for rows ≤ 128: +31–34% kernel ABBA and +20.2% E2E prefill on 128-token Mistral 5 Nano prompts (607 → 729 tok/s), bit-identical.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-21T16:29:08Z">2026-12-21</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-267" data-tags="by-glimmer glimmer" data-search="aurora-silicon/aurora-lily#267 built by glimmer opt-in load-time q4_k nax-tile repacking int8 prefill gemm m=1 gemv">
+          <div class="ledger-status"><span class="pill pill-glimmer">Glimmer PR</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#267 · Built by local Glimmer</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/267" target="_blank" rel="noopener noreferrer">glimmer: add opt-in load-time Q4_K NAX-tile repacking with INT8 prefill GEMM and M=1 GEMV</a>
+            </div>
+            <p class="ledger-summary">320 B Q4KNaxTile16x32 tiles + zero-SMEM INT8 NAX GEMM behind --repack-q4k: +23.0% E2E 4k prefill (802 → 986 tok/s), identical digest, 0.46 s repack.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-21T16:30:38Z">2026-12-21</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-266" data-tags="by-glimmer" data-search="aurora-silicon/aurora-lily#266 built by glimmer mistral_embed spill-free 64x32 q8_32 nax gemm borealis r32c">
+          <div class="ledger-status"><span class="pill pill-glimmer">Glimmer PR</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#266 · Built by local Glimmer</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/266" target="_blank" rel="noopener noreferrer">mistral_embed: spill-free 64x32 Q8_32 NAX GEMM for Borealis</a>
+            </div>
+            <p class="ledger-summary">64×32 r32c tile cuts 8,335 → 2,858 instrs (−66%) and 106:146 → 0:0 spills, winning 8/8 idle M5 Max shapes by 1.24×–2.86× (up to 26.1 TF/s).</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-21T16:29:18Z">2026-12-21</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-256" data-tags="by-glimmer" data-search="aurora-silicon/aurora-lily#256 built by glimmer attention verify q8 nvfp4 one split dispatch guard empty-split combine nan">
+          <div class="ledger-status"><span class="pill pill-glimmer">Glimmer PR</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#256 · Built by local Glimmer</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/256" target="_blank" rel="noopener noreferrer">attention: verify Q8/NVFP4 in one split dispatch and guard empty-split combine</a>
+            </div>
+            <p class="ledger-summary">Removes redundant 64-key boundary chunking in sdpa_verify_q8_gated (1.09–1.49× faster on boundary straddles) and fixes 0.0 * NaN poison on empty splits.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-21T16:29:23Z">2026-12-21</time>
+        </article>
+
+        <article class="ledger-row is-milestone" id="ms-3" data-tags="milestone mesa glimmer" data-search="milestone 3 mesa borealis compiler patch lifts glimmer prefill past 1300 tok/s">
+          <div class="ledger-status"><span class="pill pill-milestone">Milestone</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">Hour 45 · Compiler + shader co-design</span>
+              <a class="ledger-title" href="#layer-mesa">Mesa #3312 pushes Q8_0 prefill to 1,304 tok/s (4k) and 922 tok/s (100k)</a>
+            </div>
+            <p class="ledger-summary">After repacked INT8 NAX prefill hit 1,186 tok/s, inspecting AGX disassembly revealed dead loop-exit coordinates and uncapped matmad ILP. Fixing both in Mesa lifted the exact same aurora-lily binary +9.9% at 4k, +11.8% at 16k, and +9.6% at 100k.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-20T21:54:54Z">2026-12-20</time>
+        </article>
+
+        <article class="ledger-row" id="pr-mesa-3312" data-tags="mesa glimmer" data-search="aurora-silicon/mesa#3312 aurora compiler sink dead loop coordinate dags cap m5 matmad loop ilp agx_opt_licm">
+          <div class="ledger-status"><span class="pill pill-mesa">Mesa · Merged</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/mesa#3312</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/mesa/pull/3312" target="_blank" rel="noopener noreferrer">aurora/compiler: sink dead loop coordinate DAGs and cap M5 matmad loop ILP</a>
+            </div>
+            <p class="ledger-summary">Sinks 12 half-regs of dead epilogue coords out of M5 compute loops and aligns matmad16 ILP to occupancy tiers: +17.8% GEMM layer (59.4 → 70.0 TF/s), +9.6–11.8% E2E prefill.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-20T21:54:54Z">2026-12-20</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-249" data-tags="glimmer" data-search="aurora-silicon/aurora-lily#249 glm53 pure-fp32 m=1 gemv repacked q8_0naxtile16x32 weights">
+          <div class="ledger-status"><span class="pill pill-merged">Merged</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#249</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/249" target="_blank" rel="noopener noreferrer">glm53: add pure-FP32 M=1 GEMV for repacked Q8_0NaxTile16x32 weights</a>
+            </div>
+            <p class="ledger-summary">Recovers standard M=1 decode under --repack-q8 from 17.3 → 19.7–20.0 tok/s (~96% of 546 GB/s DRAM bandwidth), bit-identical digests.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-20T23:26:18Z">2026-12-20</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-243" data-tags="glimmer" data-search="aurora-silicon/aurora-lily#243 glimmer repacked q8_0naxtile16x32 int8 cooperative-matrix prefill gemm">
+          <div class="ledger-status"><span class="pill pill-merged">Merged</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#243</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/243" target="_blank" rel="noopener noreferrer">glimmer: add repacked Q8_0NaxTile16x32 INT8 cooperative-matrix prefill GEMM</a>
+            </div>
+            <p class="ledger-summary">Zero-SMEM, zero-barrier repacked INT8 NAX prefill pushes Q8_0 prefill from 795 → 1,177 tok/s (4k, +48%), 760 → 1,116 (16k), and 570 → 835 (100k).</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-20T23:26:14Z">2026-12-20</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-240" data-tags="glimmer" data-search="aurora-silicon/aurora-lily#240 glimmer address pr 234 tree speculation review feedback">
+          <div class="ledger-status"><span class="pill pill-merged">Merged</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#240</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/240" target="_blank" rel="noopener noreferrer">glimmer: address PR #234 tree speculation review feedback</a>
+            </div>
+            <p class="ledger-summary">Hardening and cleanup follow-up for 16-node Markov tree speculation on DFlash-2.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-20T23:26:10Z">2026-12-20</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-239" data-tags="vision glimmer" data-search="aurora-silicon/aurora-lily#239 glimmer account ane vision ram skip hybrid without dma-buf">
+          <div class="ledger-status"><span class="pill pill-merged">Merged</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#239</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/239" target="_blank" rel="noopener noreferrer">glimmer: account for ANE vision RAM and skip hybrid without dma-buf (#237 follow-up)</a>
+            </div>
+            <p class="ledger-summary">Accounts for non-Vulkan ANE HWX/EXPP memory in budget checks and safely falls back when dma-buf/SYNC_FD interop is absent.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-20T23:10:06Z">2026-12-20</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-237" data-tags="vision glimmer" data-search="aurora-silicon/aurora-lily#237 glimmer h16 h17 ane hybrid gpu ane vision offload fused quantized gelu lut">
+          <div class="ledger-status"><span class="pill pill-merged">Merged</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#237</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/237" target="_blank" rel="noopener noreferrer">glimmer: add H16/H17 ANE and hybrid GPU+ANE vision offload with fused quantized GELU LUT</a>
+            </div>
+            <p class="ledger-summary">Fused 128-byte NE LUT epilogues on quantized 1×1 convs + concurrent GPU/ANE patch splitting over dma-buf+SYNC_FD: 1.42× on 896×896 with zero ANE errors.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-20T18:18:29Z">2026-12-20</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-236" data-tags="glimmer" data-search="aurora-silicon/aurora-lily#236 glimmer 16x16x16 int8 cooperative-matrix q8_0 prefill gemm">
+          <div class="ledger-status"><span class="pill pill-merged">Merged</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#236</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/236" target="_blank" rel="noopener noreferrer">glimmer: use 16x16x16 INT8 cooperative-matrix Q8_0 prefill GEMM</a>
+            </div>
+            <p class="ledger-summary">Routes Q8_0 prefill &amp; vision projections through Borealis SINT8×SINT8→SINT32 NAX: +14.5% 4k prefill (691 → 791 tok/s), 1.33× 224×224 vision.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-20T18:07:04Z">2026-12-20</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-235" data-tags="vision glimmer" data-search="aurora-silicon/aurora-lily#235 glimmer vision ozaki fp32 cooperative-matrix flashattention 4.19x 5.07x">
+          <div class="ledger-status"><span class="pill pill-merged">Merged</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#235</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/235" target="_blank" rel="noopener noreferrer">glimmer/vision: add Ozaki FP32 cooperative-matrix FlashAttention</a>
+            </div>
+            <p class="ledger-summary">Cuts 896×896 (4,096-patch) vision attention 5.07× (1,685 → 333 ms) and end-to-end 50-layer + projector encoding 4.19× (4,090 → 977 ms) at cos=1.0000000.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-20T18:17:55Z">2026-12-20</time>
+        </article>
+
+        <article class="ledger-row is-milestone" id="ms-2" data-tags="milestone glimmer vision" data-search="milestone 2 tree speculation 1m flashattention repacked q8 4.2x vision twitter animation">
+          <div class="ledger-status"><span class="pill pill-milestone">Milestone</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">Hour 34–42 · Core Glimmer breakthrough wave</span>
+              <a class="ledger-title" href="#layer-glimmer">16-node tree speculation (96.5 tok/s), 2.39× 1M FlashAttention, and 4.19× vision merge</a>
+            </div>
+            <p class="ledger-summary">Seven back-to-back PRs (#231–#237) transformed every phase of Muse Glimmer 1.5 30B: repacked Q8_0 NAX tiles, 4-row shared-KV 1M FlashAttention, lossless 16-node Markov tree decode, Ozaki vision FlashAttention, and H17 ANE offload.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-20T18:18:00Z">2026-12-20</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-234" data-tags="glimmer" data-search="aurora-silicon/aurora-lily#234 glimmer 16-node markov tree speculation dflash-2 exact tree verify 96.5 tok/s">
+          <div class="ledger-status"><span class="pill pill-merged">Merged</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#234</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/234" target="_blank" rel="noopener noreferrer">glimmer: add 16-node Markov tree speculation on DFlash-2 with exact tree verify</a>
+            </div>
+            <p class="ledger-summary">Lossless 16-node best-first draft tree + exact tree-masked NAX verification: +46.3% solo real-code tok/s (56.0 → 81.9), +72.3% combined with repacked Q8_0 (96.5 tok/s, 9.14 tok/step).</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-20T18:17:29Z">2026-12-20</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-233" data-tags="glimmer" data-search="aurora-silicon/aurora-lily#233 glimmer 4-row shared-kv fp16 nax global prefill attention 100k 1m 2.39x">
+          <div class="ledger-status"><span class="pill pill-merged">Merged</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#233</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/233" target="_blank" rel="noopener noreferrer">glimmer: add 4-row shared-KV FP16 NAX global prefill attention (1.49x–2.39x at 100k–1M)</a>
+            </div>
+            <p class="ledger-summary">4× fewer global KV DRAM passes per prefill chunk: 1.49× at 100k, 1.53× at 256k, 1.95× at 512k, and 2.39× at 1M (10.40 → 4.35 s), zero extra VRAM.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-20T18:17:03Z">2026-12-20</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-232" data-tags="glimmer" data-search="aurora-silicon/aurora-lily#232 glimmer pre-pack ozaki q 256-thread nb=1 gqa-16 global attention">
+          <div class="ledger-status"><span class="pill pill-merged">Merged</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#232</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/232" target="_blank" rel="noopener noreferrer">glimmer: pre-pack Ozaki Q and add 256-thread NB=1 GQA-16 global attention</a>
+            </div>
+            <p class="ledger-summary">Pre-packs Ozaki Q once per layer into a 256 KB scratch buffer and adds 256-thread m4 verify attention: −14–18% latency at 100k–1M for rows=4..8.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-20T18:06:17Z">2026-12-20</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-231" data-tags="glimmer" data-search="aurora-silicon/aurora-lily#231 gemv flag-gated load-time q8_0 nax-tile repacking ozaki fp32 verify prefill">
+          <div class="ledger-status"><span class="pill pill-merged">Merged</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#231</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/231" target="_blank" rel="noopener noreferrer">GEMV: flag-gated load-time Q8_0 NAX-tile repacking for Ozaki FP32 verify and prefill</a>
+            </div>
+            <p class="ledger-summary">544-byte Q8_0NaxTile16x32 load-time repacking (--repack-q8, ~0.8 s, 0 B extra steady VRAM): +12–25% verify GEMV across m=1..16.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-20T18:06:04Z">2026-12-20</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-214" data-tags="glimmer" data-search="aurora-silicon/aurora-lily#214 glimmer batch dflash2 assistant concurrent sessions packed verify 2.07x">
+          <div class="ledger-status"><span class="pill pill-merged">Merged</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#214</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/214" target="_blank" rel="noopener noreferrer">Glimmer: batch DFlash2 assistant across concurrent sessions in packed verify</a>
+            </div>
+            <p class="ledger-summary">Reads the 3.03 GB assistant + 1.43 GB lm_head once across 2–4 concurrent sessions instead of per session: N=4 assistant latency 51.19 → 24.78 ms (2.07×).</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-20T03:02:24Z">2026-12-20</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-213" data-tags="glimmer" data-search="aurora-silicon/aurora-lily#213 gemv ozaki fp32-accurate nax q8_0 wide-verify kernel m=1..16">
+          <div class="ledger-status"><span class="pill pill-merged">Merged</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#213</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/213" target="_blank" rel="noopener noreferrer">GEMV: Ozaki FP32-accurate NAX Q8_0 wide-verify kernel (m=1..16)</a>
+            </div>
+            <p class="ledger-summary">Exact int8-in-f16 weights + 22-bit Ozaki X on NAX: +19.6% at m=6 solo DFlash-2 and 2.21–2.73× at m=12..16 (2–4 concurrent clients), bit-exact m=1..16.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-20T03:26:16Z">2026-12-20</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-212" data-tags="glimmer" data-search="aurora-silicon/aurora-lily#212 glimmer ozaki fp32-accurate nax gqa-16 global attention 100k-1m context">
+          <div class="ledger-status"><span class="pill pill-merged">Merged</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#212</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/212" target="_blank" rel="noopener noreferrer">Glimmer: Ozaki FP32-accurate NAX GQA-16 global attention for 100k-1M context</a>
+            </div>
+            <p class="ledger-summary">Packs all 16 GQA heads per KV head into one NAX tile: 102,400-context E2E decode jumps 31.05 → 34.93 tok/s with identical greedy digest.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-20T01:07:20Z">2026-12-20</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-210" data-tags="glimmer" data-search="aurora-silicon/aurora-lily#210 gemv replace q8_0 wide-verify r4 1-row thread m=1..16 kernel">
+          <div class="ledger-status"><span class="pill pill-merged">Merged</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#210</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/210" target="_blank" rel="noopener noreferrer">GEMV: replace Q8_0 wide-verify r4 with 1-row/thread m=1..16 kernel</a>
+            </div>
+            <p class="ledger-summary">Eliminates the m ≥ 3 occupancy cliff on M5 Max and verifies full 16-row packed batches in a single pass over 32 GB Q8_0 weights.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-20T01:07:42Z">2026-12-20</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-205" data-tags="glimmer" data-search="aurora-silicon/aurora-lily#205 glimmer resolve dotted atem tool names generic tool recipient">
+          <div class="ledger-status"><span class="pill pill-merged">Merged</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#205</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/205" target="_blank" rel="noopener noreferrer">Glimmer: resolve dotted ATEM tool names and generic tool recipient</a>
+            </div>
+            <p class="ledger-summary">Fixes tool-call parsing for dotted namespaces so agent harnesses (pi / T3 Code) invoke tools cleanly on Glimmer 1.5.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-19T18:30:18Z">2026-12-19</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-203" data-tags="vision glimmer" data-search="aurora-silicon/aurora-lily#203 glimmer muse glimmer 1.5 vision encoder projector mmproj gguf">
+          <div class="ledger-status"><span class="pill pill-merged">Merged</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#203</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/203" target="_blank" rel="noopener noreferrer">Glimmer: add Muse Glimmer 1.5 vision encoder and projector (mmproj GGUF)</a>
+            </div>
+            <p class="ledger-summary">Adds full 50-layer ViT + 3-layer projector vision pipeline for Muse Glimmer 1.5 (+2,262 LOC) so local sessions accept images.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-19T15:39:39Z">2026-12-19</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-202" data-tags="glimmer" data-search="aurora-silicon/aurora-lily#202 q8_0 gemv exact-f32 16-lane 4-row-per-thread wide verify kernel m=1..8">
+          <div class="ledger-status"><span class="pill pill-merged">Merged</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#202</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/202" target="_blank" rel="noopener noreferrer">Q8_0 GEMV: add exact-F32 16-lane 4-row-per-thread wide verify kernel (m=1..=8)</a>
+            </div>
+            <p class="ledger-summary">First wide-verify Q8_0 kernel for Glimmer + DFlash-2, cutting 6-row vocab projection from 7.84 → 4.71 ms (later superseded by r1 m=1..16 in #210).</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-19T16:49:16Z">2026-12-19</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-201" data-tags="glimmer" data-search="aurora-silicon/aurora-lily#201 glimmer accept q8_0 q5_k q6_k bf16 gguf checkpoints llama.cpp metadata">
+          <div class="ledger-status"><span class="pill pill-merged">Merged</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#201</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/201" target="_blank" rel="noopener noreferrer">Glimmer: accept Q8_0/Q5_K/Q6_K/BF16 GGUF checkpoints and llama.cpp metadata</a>
+            </div>
+            <p class="ledger-summary">Unlocked full Q8_0 Muse Glimmer 1.5 30B (28 GiB) on the 128 GB Mac Studio with 1M context headroom.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-19T16:36:19Z">2026-12-19</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-199" data-tags="glimmer" data-search="aurora-silicon/aurora-lily#199 q8_0 i8 gemm glimmer residual single-tile m<=16 kernel 832-thread residual">
+          <div class="ledger-status"><span class="pill pill-merged">Merged</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#199</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/199" target="_blank" rel="noopener noreferrer">Q8_0 i8 GEMM &amp; Glimmer residual: single-tile M&lt;=16 kernel and 832-thread residual</a>
+            </div>
+            <p class="ledger-summary">Adds single-tile M≤16 INT8 GEMM and widens glimmer_residual to 832 threads for assistant/target residual paths.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-19T15:38:55Z">2026-12-19</time>
+        </article>
+
+        <article class="ledger-row" id="pr-lily-198" data-tags="glimmer" data-search="aurora-silicon/aurora-lily#198 q4_k gemv exact-f32 4-row-per-thread wide verify kernel m=1..8 51.7%">
+          <div class="ledger-status"><span class="pill pill-merged">Merged</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">aurora-silicon/aurora-lily#198</span>
+              <a class="ledger-title" href="https://github.com/aurora-silicon/aurora-lily/pull/198" target="_blank" rel="noopener noreferrer">Q4_K GEMV: add exact-F32 4-row-per-thread wide verify kernel (m=1..=8)</a>
+            </div>
+            <p class="ledger-summary">First M5 Max PR: +51.7% speculative decode on unit benchmark (47.8 → 72.5 tok/s) and +41.8% on Rust code (39.2 → 55.6 tok/s), bit-identical digests.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-19T15:38:40Z">2026-12-19</time>
+        </article>
+
+        <article class="ledger-row is-milestone" id="ms-1" data-tags="milestone glimmer" data-search="milestone 1 m5 max 128gb boots nixos aurora linux and starts serving muse glimmer 1.5">
+          <div class="ledger-status"><span class="pill pill-milestone">Milestone</span></div>
+          <div class="ledger-main">
+            <div class="ledger-head">
+              <span class="ledger-repo">Hour 0 · Dec 18 19:54 → Dec 19 01:27 CET</span>
+              <a class="ledger-title" href="#methodology">Mac Studio M5 Max 128 GB boots NixOS Aurora &amp; switches to Muse Glimmer 1.5</a>
+            </div>
+            <p class="ledger-summary">Brought up J775c (T6050) on NixOS + Linux Borealis Vulkan, switched studio to live Muse Glimmer 1.5 30B + DFlash-2 five hours later, and kicked off the first M5 Max kernel profiles.</p>
+          </div>
+          <time class="ledger-date" datetime="2026-12-18T18:54:45Z">2026-12-18</time>
+        </article>
+      </div>
+      <div class="ledger-empty hidden" id="ledger-empty">Nothing matches. Try another word or pick All.</div>
+      <div class="ledger-foot">
+        <button class="more-btn hidden" id="ledger-more" type="button">Show all</button>
+        <span class="count-note" id="visible-count" role="status">Showing 12 of 39</span>
+      </div>
+    </section>
+    </main>
+
+    <footer>
+      <span>By Bartosz Nitka (<a href="https://github.com/niteria" target="_blank" rel="noopener noreferrer">niteria</a>). Dec 18–22, 2026 · upstream follow-up checked Dec 28, 2026.</span>
+      <span class="foot-links">
+        <a href="https://niteria.github.io/">Blog</a>
+        <a href="https://x.com/niteria/status/2137631612557004811" target="_blank" rel="noopener noreferrer">42s video (X)</a>
+        <a href="https://github.com/aurora-silicon/aurora-lily" target="_blank" rel="noopener noreferrer">aurora-lily</a>
+        <a href="https://github.com/aurora-silicon/mesa/pull/3312" target="_blank" rel="noopener noreferrer">mesa#3312</a>
+        <a href="https://github.com/aurora-silicon/vane" target="_blank" rel="noopener noreferrer">vane</a>
+        <button class="copy-btn" id="copy-link" type="button" data-url="https://niteria.github.io/m5-max-glimmer/">Copy link</button>
+      </span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var copyBtn = document.getElementById("copy-link");
+      if (copyBtn) {
+        copyBtn.addEventListener("click", async function () {
+          var url = copyBtn.getAttribute("data-url") || window.location.href;
+          try {
+            await navigator.clipboard.writeText(url);
+            copyBtn.textContent = "Copied";
+            copyBtn.classList.add("copied");
+          } catch (_) {
+            window.prompt("Copy page URL:", url);
+          }
+          window.setTimeout(function () {
+            copyBtn.textContent = "Copy link";
+            copyBtn.classList.remove("copied");
+          }, 1800);
+        });
+      }
+
+      /* Sync segmented radio toggles for browsers without :has() */
+      function bindSegmented(sectionId, checkId, className) {
+        var section = document.getElementById(sectionId);
+        var target = document.getElementById(checkId);
+        if (!section || !target) return;
+        var radios = Array.from(section.querySelectorAll('.mode input[type="radio"]'));
+        function sync() {
+          section.classList.toggle(className, target.checked);
+          radios.forEach(function (r) {
+            if (r.parentElement) {
+              r.parentElement.classList.toggle("is-checked", r.checked);
+            }
+          });
+        }
+        radios.forEach(function (r) { r.addEventListener("change", sync); });
+        window.addEventListener("pageshow", sync);
+        sync();
+      }
+      bindSegmented("workloads", "unit-time", "is-time");
+      bindSegmented("rails", "rail-pct", "is-pct");
+
+      /* Memory spotlight: chips and stacked segments share one selection */
+      var rails = document.getElementById("rails");
+      var railReadout = document.getElementById("rail-readout");
+      var railData = document.getElementById("rail-notes");
+      if (rails && railReadout && railData) {
+        var railNotes = JSON.parse(railData.textContent);
+        var defaultMsg = railReadout.textContent;
+        var marks = Array.from(rails.querySelectorAll("[data-rail]"));
+        var pinned = null;
+
+        var setRail = function (key) {
+          var note = key ? railNotes[key] : null;
+          if (note) {
+            rails.setAttribute("data-active-rail", key);
+            var name = document.createElement("strong");
+            name.textContent = note.label;
+            railReadout.replaceChildren(name, " " + note.text);
+          } else {
+            rails.removeAttribute("data-active-rail");
+            railReadout.textContent = defaultMsg;
+          }
+          marks.forEach(function (el) {
+            var on = !!note && el.getAttribute("data-rail") === key;
+            el.classList.toggle("is-on", on);
+            if (el.classList.contains("rail-chip")) {
+              el.classList.toggle("active", on);
+              el.setAttribute("aria-pressed", String(on && pinned === key));
+            }
+          });
+        };
+
+        marks.forEach(function (el) {
+          if (el.tagName === "TR") return;
+          var key = el.getAttribute("data-rail");
+          var preview = function () { if (!pinned) setRail(key); };
+          var restore = function () { if (!pinned) setRail(null); };
+          el.addEventListener("mouseenter", preview);
+          el.addEventListener("mouseleave", restore);
+          el.addEventListener("focus", preview);
+          el.addEventListener("blur", restore);
+          el.addEventListener("click", function () {
+            pinned = pinned === key ? null : key;
+            setRail(pinned);
+          });
+        });
+      }
+
+      /* Changelog filtering, search, and short first view */
+      var buttons = Array.from(document.querySelectorAll(".filter-btn"));
+      var rows = Array.from(document.querySelectorAll("#feed .ledger-row"));
+      var searchInput = document.getElementById("feed-search");
+      var countEl = document.getElementById("visible-count");
+      var emptyEl = document.getElementById("ledger-empty");
+      var total = rows.length;
+      var moreBtn = document.getElementById("ledger-more");
+      var FIRST_VIEW = 12;
+      var expanded = false;
+      var activeFilter = "all";
+
+      function applyLedgerFilters() {
+        var q = searchInput ? searchInput.value.trim().toLowerCase() : "";
+        var matched = 0;
+        var shown = 0;
+        rows.forEach(function (row) {
+          var tags = (row.getAttribute("data-tags") || "").split(/\s+/);
+          var hay = row.getAttribute("data-search") || "";
+          var match = (activeFilter === "all" || tags.includes(activeFilter)) && (!q || hay.indexOf(q) !== -1);
+          if (match) matched += 1;
+          var visible = match && (expanded || q || matched <= FIRST_VIEW);
+          row.classList.toggle("hidden", !visible);
+          if (visible) shown += 1;
+        });
+        if (countEl) {
+          countEl.textContent = "Showing " + shown + " of " + (matched === total ? total : matched + " matching");
+        }
+        if (moreBtn) {
+          moreBtn.textContent = "Show all " + matched;
+          moreBtn.classList.toggle("hidden", shown === matched);
+        }
+        if (emptyEl) {
+          emptyEl.classList.toggle("hidden", shown !== 0);
+        }
+      }
+
+      function revealHashRow() {
+        var id = decodeURIComponent(window.location.hash.slice(1));
+        var row = id ? document.getElementById(id) : null;
+        if (!row || rows.indexOf(row) === -1 || !row.classList.contains("hidden")) return;
+        expanded = true;
+        activeFilter = "all";
+        if (searchInput) searchInput.value = "";
+        buttons.forEach(function (b) {
+          var on = b.getAttribute("data-filter") === "all";
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-pressed", String(on));
+        });
+        applyLedgerFilters();
+        row.scrollIntoView();
+      }
+
+      buttons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          activeFilter = btn.getAttribute("data-filter") || "all";
+          buttons.forEach(function (b) {
+            b.classList.toggle("active", b === btn);
+            b.setAttribute("aria-pressed", String(b === btn));
+          });
+          applyLedgerFilters();
+        });
+      });
+
+      if (searchInput) {
+        searchInput.addEventListener("input", applyLedgerFilters);
+      }
+      if (moreBtn) {
+        moreBtn.addEventListener("click", function () {
+          var firstHidden = rows.find(function (row) { return row.classList.contains("hidden"); });
+          expanded = true;
+          applyLedgerFilters();
+          var link = firstHidden && firstHidden.querySelector(".ledger-title");
+          if (link) link.focus({ preventScroll: true });
+        });
+      }
+      window.addEventListener("hashchange", revealHashRow);
+      window.addEventListener("pageshow", applyLedgerFilters);
+      applyLedgerFilters();
+      revealHashRow();
+    })();
+  </script>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-P5EZCXRPMM"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-P5EZCXRPMM');
+        }
+      </script>
+</body>
+</html>

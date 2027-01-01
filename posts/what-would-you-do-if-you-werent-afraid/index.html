@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><title>What Would You Do if You Weren&#39;t Afraid? — Bartosz Nitka</title>
+  <meta name="description" content="A service I worked on hit a time bomb, and the whole service went down. I tried to fix it by patching the binary on every machine. I didn’t pull it off in time.">
+  <meta name="author" content="Bartosz Nitka">
+  <link rel="canonical" href="http://niteria.github.io/posts/what-would-you-do-if-you-werent-afraid/">
+  <meta property="og:site_name" content="Bartosz Nitka">
+  <meta property="og:title" content="What Would You Do if You Weren&#39;t Afraid?">
+  <meta property="og:description" content="A service I worked on hit a time bomb, and the whole service went down. I tried to fix it by patching the binary on every machine. I didn’t pull it off in time.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="http://niteria.github.io/posts/what-would-you-do-if-you-werent-afraid/">
+  <meta property="article:published_time" content="2026-07-21T04:13:49&#43;02:00">
+  <link rel="alternate" type="application/rss+xml" href="/index.xml" title="Bartosz Nitka">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23F9F9F6' stroke='%23E1E3DD' stroke-width='1.5'/%3E%3Crect x='5' y='5' width='22' height='2.2' fill='%23234678'/%3E%3Ctext x='16' y='24' text-anchor='middle' font-family='Georgia,serif' font-size='17' font-weight='600' fill='%2316181A'%3EB%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400;1,8..60,500&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/stone-monograph.min.772267e6c8a496f3160709223b235c36300a2b1c21d25c54433f22a24182296e.css" integrity="sha256-dyJn5siklvMWBwkiOyNcNjAKKxwh0lxUQz8iokGCKW4=">
+</head>
+
+<body class="is-page section-posts">
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header">
+  <div class="header-inner">
+    <div class="header-brand">
+      <a href="/" class="header-title">Bartosz Nitka</a>
+      <p class="header-subtitle">Systems, silicon, hardware repair &amp; coding agents</p>
+    </div>
+    <nav class="header-nav" aria-label="Primary navigation">
+      <ul class="header-nav-list"><li>
+            <a href="/" class="header-nav-link is-active" aria-current="page">Writing</a>
+          </li><li>
+            <a href="/pages/" class="header-nav-link">Pages</a>
+          </li><li>
+            <a href="/archives/" class="header-nav-link">Archives</a>
+          </li>
+        <li>
+          <a href="/index.xml" class="header-nav-link header-rss" title="RSS Feed" aria-label="RSS Feed">RSS</a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+  <main id="content" class="site-main">
+    <article class="editorial-article">
+  <div class="reading-column">
+
+    <header class="article-header">
+      <div class="article-meta-line">
+        <time datetime="2026-07-21">July 21, 2026</time>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>6 min read</span>
+      </div>
+
+      <h1 class="article-title">What Would You Do if You Weren&#39;t Afraid?</h1>
+      <ul class="tag-list" aria-label="Tags">
+        <li><a href="/tags/debugging/" class="tag-link">debugging</a></li>
+        <li><a href="/tags/software-engineering/" class="tag-link">software-engineering</a></li>
+      </ul>
+    </header>
+
+    <div class="prose">
+      <aside class="clanker-note" aria-label="How this post was written">
+  <p class="clanker-note-body"><span class="clanker-note-label">How this post was written:</span> The experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See <a href="http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/">my series on working with clankers</a>.</p>
+</aside>
+
+<p>A service I worked on hit a time bomb, and the whole service went down.
+I tried to fix it by patching the binary on every machine.
+I didn&rsquo;t pull it off in time.</p>
+<h1 id="the-time-bomb">The time bomb</h1>
+<p>The service was Sigma, the one from <a href="http://niteria.github.io/posts/the-compiler-is-wrong/">The Compiler Is Wrong</a>.
+We integrated a lot of code that other teams maintained, because our data sources used their clients.</p>
+<p>I don&rsquo;t remember what the time bomb was.
+We practiced gradual rollout, and everything was fine for a while.
+A gradual rollout catches code that breaks when it starts running.
+It doesn&rsquo;t catch code that works until a moment that comes for every server at once.</p>
+<p>Monitoring caught all the servers going down, and they crashed again on restart.
+The cause was obvious from the core dumps, and there was no lever to stop it.</p>
+<h1 id="the-slow-way-out">The slow way out</h1>
+<p>The way out was to push new code.
+That took forever to build, and a deploy could take minutes on top of it.</p>
+<h1 id="nopping-it-out">Nopping it out</h1>
+<p>The time bomb could be nopped out.
+A check like that compiles down to a comparison and a jump.
+Overwrite the jump with instructions that do nothing, and the check is gone.</p>
+<p>I had a clanker write the smallest program with a time bomb in it, to show what that means:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-cpp" data-lang="cpp"><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;cstdio&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;cstdlib&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;ctime&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1">// A time bomb: this check was fine on the day it was written.
+</span></span></span><span class="line"><span class="cl"><span class="k">static</span> <span class="k">const</span> <span class="n">time_t</span> <span class="n">kDeadline</span> <span class="o">=</span> <span class="mi">1400000000</span><span class="p">;</span>  <span class="c1">// 2014-05-13
+</span></span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kt">int</span> <span class="nf">main</span><span class="p">()</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="k">if</span> <span class="p">(</span><span class="n">time</span><span class="p">(</span><span class="k">nullptr</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">kDeadline</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="n">fprintf</span><span class="p">(</span><span class="n">stderr</span><span class="p">,</span> <span class="s">&#34;deadline passed, refusing to start</span><span class="se">\n</span><span class="s">&#34;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="n">abort</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl">  <span class="p">}</span>
+</span></span><span class="line"><span class="cl">  <span class="n">puts</span><span class="p">(</span><span class="s">&#34;serving requests&#34;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">  <span class="k">return</span> <span class="mi">0</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre></div><pre tabindex="0"><code>$ g++ -O2 service.cpp -o service
+$ ./service
+deadline passed, refusing to start
+Aborted
+</code></pre><p>In the compiled program the whole check is three instructions, and the last one is two bytes long:</p>
+<pre tabindex="0"><code>&lt;main&gt; (File Offset: 0x1080):
+  55                    push   %rbp
+  31 ff                 xor    %edi,%edi
+  48 89 e5              mov    %rsp,%rbp
+  e8 b5 ff ff ff        call   &lt;time@plt&gt;
+  48 3d 00 4e 72 53     cmp    $0x53724e00,%rax
+  7f 10                 jg     &lt;main+0x23&gt;
+</code></pre><h1 id="a-patch-instead-of-a-binary">A patch instead of a binary</h1>
+<p>Doing that by hand on one machine is easy.
+Getting a patched binary to every machine is not: it was hard to package, and the deploy would still take minutes.</p>
+<p>The idea came from the days when anime releases sometimes came with binary patches.
+A fix was a small file, and <code>xdelta</code> turned the release you already had into the fixed one.</p>
+<p>Our deployment had a pre-deployment command.
+I believe it was designed for one-time setup before a new version runs.
+I put the patching script into it, so that every machine would patch the binary it already had.</p>
+<p>For the program above, the script is one command:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sh" data-lang="sh"><span class="line"><span class="cl"><span class="c1"># Nop out the two-byte jump at 0x1091, but only if those two bytes</span>
+</span></span><span class="line"><span class="cl"><span class="c1"># are the jump we expect.</span>
+</span></span><span class="line"><span class="cl"><span class="o">[</span> <span class="s2">&#34;</span><span class="k">$(</span>od -An -tx1 -j <span class="k">$((</span><span class="m">0</span>x1091<span class="k">))</span> -N <span class="m">2</span> ./service <span class="p">|</span> tr -d <span class="s1">&#39; \n&#39;</span><span class="k">)</span><span class="s2">&#34;</span> <span class="o">=</span> 7f10 <span class="o">]</span> <span class="o">&amp;&amp;</span>
+</span></span><span class="line"><span class="cl">  <span class="nb">printf</span> <span class="s1">&#39;\x90\x90&#39;</span> <span class="p">|</span> dd <span class="nv">of</span><span class="o">=</span>./service <span class="nv">bs</span><span class="o">=</span><span class="m">1</span> <span class="nv">seek</span><span class="o">=</span><span class="k">$((</span><span class="m">0</span>x1091<span class="k">))</span> <span class="nv">conv</span><span class="o">=</span>notrunc <span class="nv">status</span><span class="o">=</span>none
+</span></span></code></pre></div><pre tabindex="0"><code>$ sh patch.sh
+$ ./service
+serving requests
+</code></pre><h1 id="the-numbers-mason">The numbers, Mason. What do they mean?<sup><a href="https://callofduty.fandom.com/wiki/Operation_40/Transcript#ROOM_9">[1]</a></sup></h1>
+<p>The numbers were offsets.
+I knew where the jump was in a loaded binary, because I had it in gdb.
+But the script patches a file, and between a file and a loaded binary sits the layer of linkers and loaders.</p>
+<p>This is the jump in the toy program, in gdb:</p>
+<pre tabindex="0"><code>(gdb) x/i main+17
+   0x555555555091 &lt;main+17&gt;: jg     0x5555555550a3 &lt;main+35&gt;
+</code></pre><p>The script above writes to <code>0x1091</code>.
+Both numbers name the same two bytes, and three programs had a say in them.</p>
+<p>The compiler put the jump 17 bytes into <code>main</code>.</p>
+<p>The linker put <code>main</code> at address <code>0x1080</code> of the program.
+It also wrote down which part of the file holds which addresses:</p>
+<pre tabindex="0"><code>$ readelf -lW service | grep -E &#39;Type|LOAD&#39;
+  Type           Offset   VirtAddr           PhysAddr           FileSiz  MemSiz   Flg Align
+  LOAD           0x000000 0x0000000000000000 0x0000000000000000 0x0007b0 0x0007b0 R   0x1000
+  LOAD           0x001000 0x0000000000001000 0x0000000000001000 0x0001c9 0x0001c9 R E 0x1000
+  LOAD           0x002000 0x0000000000002000 0x0000000000002000 0x000168 0x000168 R   0x1000
+  LOAD           0x002d80 0x0000000000003d80 0x0000000000003d80 0x0002b0 0x0002d0 RW  0x1000
+</code></pre><p>The second <code>LOAD</code> line is the code: addresses from <code>0x1000</code> come from offset <code>0x1000</code> in the file.
+For the code of this small program the two columns agree.
+The last line shows that they don&rsquo;t have to: the data at address <code>0x3d80</code> sits at offset <code>0x2d80</code>.</p>
+<p>The loader picked where the whole program goes in memory.
+Under gdb it starts at <code>0x555555554000</code>.
+Outside gdb it starts somewhere else on every run.
+This is a two-line program that prints the address of its own <code>main</code>:</p>
+<pre tabindex="0"><code>$ ./where; ./where; ./where
+main is at 0x560b9824b050
+main is at 0x563169557050
+main is at 0x5572a4fcf050
+</code></pre><p>So the address from gdb has to be undone in two steps.
+Take away where the loader put the program, and what is left is the linker&rsquo;s address.
+Look that up in the linker&rsquo;s table, and you have the offset in the file.</p>
+<figure class="editorial-figure is-diagram" style="--fig-width: 640px;">
+  <div class="editorial-figure-frame"><img src="/static/afraid/offsets.svg" alt="The program&#39;s pieces in the file and in the running process: the code is at offset 0x1000 in the file and at address 0x555555555000 in memory, and the jump is 0x91 bytes into it." loading="lazy" decoding="async" /></div>
+</figure>
+
+<p>gdb has a table with both steps in it:</p>
+<pre tabindex="0"><code>(gdb) info proc mappings
+Start Addr         End Addr           Size               Offset             Perms File
+0x0000555555554000 0x0000555555555000 0x1000             0x0                r--p  service
+0x0000555555555000 0x0000555555556000 0x1000             0x1000             r-xp  service
+...
+</code></pre><p>The jump is in the second mapping, so its offset is <code>0x555555555091 - 0x555555555000 + 0x1000</code>, which is <code>0x1091</code>.</p>
+<p>Back then executables usually weren&rsquo;t position independent, so the loader had less to say and the linker more.
+Built that way, the same program has its jump at address <code>0x401081</code> and at offset <code>0x1081</code> in the file.</p>
+<p>I think I did all of this by hand, sifting through assembly with debug symbols.
+That was slow.</p>
+<p>And whichever way you get the number, it holds for one exact build.
+The same source compiled with <code>-O1</code> has its jump at <code>0x117d</code>, not <code>0x1091</code>.
+There the check in the script fails, nothing is written, and the service still refuses to start.</p>
+<h1 id="too-slow">Too slow</h1>
+<p>I didn&rsquo;t pull it off in time.
+I had tested it on one machine, but someone managed to build the package faster than expected.
+The proper fix fixed it.</p>
+<h1 id="what-would-you-do-if-you-werent-afraid">What would you do if you weren&rsquo;t afraid?</h1>
+<p>The question is a callback to one of Facebook&rsquo;s &ldquo;propaganda&rdquo; posters, the same family as &ldquo;Move fast and break things&rdquo;.</p>
+<figure class="editorial-figure" style="--fig-width: 360px;">
+  <div class="editorial-figure-frame"><img src="/static/afraid/poster-thomas-hawk-cc-by-nc-2.0.jpg" alt="A poster with the words: What would you do if you weren&#39;t afraid?" loading="lazy" decoding="async" /></div>
+  <figcaption class="editorial-figcaption"><span class="editorial-figcaption-text">The poster at Facebook&rsquo;s Menlo Park campus in March 2013. Photo by <a href="https://www.flickr.com/photos/thomashawk/52982629759">Thomas Hawk</a>, <a href="https://creativecommons.org/licenses/by-nc/2.0/">CC BY-NC 2.0</a>.</span></figcaption>
+</figure>
+
+<p>Later I turned the story into a flash talk for an audience slightly larger than my team: us and the consumers of our service.
+People generally liked it.
+Someone even suggested doing it for a larger internal audience.</p>
+    </div>
+    <nav class="article-pager" aria-label="Adjacent posts">
+      <div class="pager-slot pager-prev">
+        <span class="pager-label">&larr; Previous</span>
+        <a href="/posts/everything-was-const/" class="pager-title">Everything Was Const</a>
+      </div>
+      <div class="pager-slot pager-next">
+        <span class="pager-label">Next &rarr;</span>
+        <a href="/posts/that-one-time-it-was-glibc/" class="pager-title">That One Time It Was Glibc</a>
+      </div>
+    </nav>
+  </div>
+</article>
+
+  </main>
+  <footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-colophon">
+      <p class="footer-copyright">&copy; Bartosz Nitka</p>
+      <p class="footer-note">Systems, silicon, hardware repair &amp; coding agents</p>
+    </div>
+    <nav class="footer-nav" aria-label="Footer navigation">
+      <ul class="footer-nav-list">
+        <li><a href="/archives/">Archives</a></li>
+        <li><a href="/series/">Series</a></li>
+        <li><a href="/tags/">Tags</a></li>
+        <li><a href="https://github.com/niteria" rel="me noopener">GitHub</a></li>
+        <li><a href="/index.xml">RSS</a></li>
+      </ul>
+    </nav>
+  </div>
+</footer>
+
+  
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-P5EZCXRPMM"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-P5EZCXRPMM');
+        }
+      </script>
+
+</body>
+</html>

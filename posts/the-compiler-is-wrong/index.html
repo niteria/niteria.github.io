@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><title>The Compiler Is Wrong — Bartosz Nitka</title>
+  <meta name="description" content="“It’s never the compiler” is a good rule. My first task on a new team at Facebook was the exception. It started with a crash in production and ended with a bug report against GCC.">
+  <meta name="author" content="Bartosz Nitka">
+  <link rel="canonical" href="http://niteria.github.io/posts/the-compiler-is-wrong/">
+  <meta property="og:site_name" content="Bartosz Nitka">
+  <meta property="og:title" content="The Compiler Is Wrong">
+  <meta property="og:description" content="“It’s never the compiler” is a good rule. My first task on a new team at Facebook was the exception. It started with a crash in production and ended with a bug report against GCC.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="http://niteria.github.io/posts/the-compiler-is-wrong/">
+  <meta property="article:published_time" content="2026-07-19T04:13:49&#43;02:00">
+  <link rel="alternate" type="application/rss+xml" href="/index.xml" title="Bartosz Nitka">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23F9F9F6' stroke='%23E1E3DD' stroke-width='1.5'/%3E%3Crect x='5' y='5' width='22' height='2.2' fill='%23234678'/%3E%3Ctext x='16' y='24' text-anchor='middle' font-family='Georgia,serif' font-size='17' font-weight='600' fill='%2316181A'%3EB%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400;1,8..60,500&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/stone-monograph.min.772267e6c8a496f3160709223b235c36300a2b1c21d25c54433f22a24182296e.css" integrity="sha256-dyJn5siklvMWBwkiOyNcNjAKKxwh0lxUQz8iokGCKW4=">
+</head>
+
+<body class="is-page section-posts">
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header">
+  <div class="header-inner">
+    <div class="header-brand">
+      <a href="/" class="header-title">Bartosz Nitka</a>
+      <p class="header-subtitle">Systems, silicon, hardware repair &amp; coding agents</p>
+    </div>
+    <nav class="header-nav" aria-label="Primary navigation">
+      <ul class="header-nav-list"><li>
+            <a href="/" class="header-nav-link is-active" aria-current="page">Writing</a>
+          </li><li>
+            <a href="/pages/" class="header-nav-link">Pages</a>
+          </li><li>
+            <a href="/archives/" class="header-nav-link">Archives</a>
+          </li>
+        <li>
+          <a href="/index.xml" class="header-nav-link header-rss" title="RSS Feed" aria-label="RSS Feed">RSS</a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+  <main id="content" class="site-main">
+    <article class="editorial-article">
+  <div class="reading-column">
+
+    <header class="article-header">
+      <div class="article-meta-line">
+        <time datetime="2026-07-19">July 19, 2026</time>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>7 min read</span>
+      </div>
+
+      <h1 class="article-title">The Compiler Is Wrong</h1>
+      <ul class="tag-list" aria-label="Tags">
+        <li><a href="/tags/gcc/" class="tag-link">gcc</a></li>
+        <li><a href="/tags/debugging/" class="tag-link">debugging</a></li>
+        <li><a href="/tags/software-engineering/" class="tag-link">software-engineering</a></li>
+      </ul>
+    </header>
+
+    <div class="prose">
+      <aside class="clanker-note" aria-label="How this post was written">
+  <p class="clanker-note-body"><span class="clanker-note-label">How this post was written:</span> The experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See <a href="http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/">my series on working with clankers</a>.</p>
+</aside>
+
+<p>&ldquo;It&rsquo;s never the compiler&rdquo; is a good rule.
+My first task on a new team at Facebook was the exception.
+It started with a crash in production and ended with a bug report against GCC.</p>
+<h1 id="a-welcome-gift">A welcome gift</h1>
+<p>In late 2013 I joined the team behind <a href="https://engineering.fb.com/2015/06/26/security/fighting-spam-with-haskell/">Sigma</a>, Facebook&rsquo;s rule engine for catching spam and other abuse.
+Someone before me had tried to move the service to GCC 4.8.
+It crashed in production.
+Finding out why was my first task.</p>
+<p>That was thirteen years ago, and I have to reach deep for the details.
+I think the stack traces had <code>unique_ptr</code> at the top, with different callers below it from run to run.</p>
+<h1 id="the-last-suspect">The last suspect</h1>
+<p>When a program breaks after a compiler upgrade, the compiler is the last suspect.
+Much more often the code has undefined behaviour that the old compiler tolerated and the new optimizer takes advantage of.
+So before I could say &ldquo;the compiler is wrong&rdquo;, I had to make sure we weren&rsquo;t triggering undefined behaviour ourselves.
+You can&rsquo;t do that for a whole service.
+You can do it for a program small enough to read.</p>
+<h1 id="a-few-days-of-reducing">A few days of reducing</h1>
+<p>Getting to that small program took a few days.</p>
+<p>I started by reproducing the crash on my dev machine, replaying traffic through the full service.
+Then I started removing major subsystems, the data sources.</p>
+<p>The crash turned out to be a poor signal.
+Removing dead code, paths the replayed traffic never reached, would sometimes make it go away.
+A crash that comes and goes when you delete code that never runs looks like memory corruption in your own program.
+This was before my team used AddressSanitizer (ASAN).
+Getting it running on the service became one of my later tasks.</p>
+<p>Eventually I realized that I could bisect the compiler flags instead of the code.
+That made the code reduction a lot faster too, because my oracle, the question &ldquo;does it still crash?&rdquo;, got more accurate.
+With fewer optimizations switched on, a crash that went away much more often meant I had removed something it needed.</p>
+<p>From there it was down to making the smallest file possible, while reducing the flags in parallel.
+It ended at 48 lines and a single flag on top of <code>-O</code>: <code>-ftree-slp-vectorize</code>.</p>
+<p>That flag is GCC&rsquo;s basic block vectorizer.
+It looks for runs of similar scalar operations in straight-line code and merges them into vector instructions.
+GCC 4.8 turns it on at <code>-O3</code>.</p>
+<h1 id="48-lines">48 lines</h1>
+<p>This is the test case from my bug report:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-cpp" data-lang="cpp"><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;memory&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;iostream&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">using</span> <span class="k">namespace</span> <span class="n">std</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">class</span> <span class="nc">Foo</span> <span class="p">{};</span>
+</span></span><span class="line"><span class="cl"><span class="k">class</span> <span class="nc">Bar</span> <span class="o">:</span> <span class="k">public</span> <span class="n">Foo</span> <span class="p">{};</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">struct</span> <span class="nc">StlAllocator</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="n">StlAllocator</span><span class="p">()</span> <span class="o">:</span> <span class="n">alloc_</span><span class="p">(</span><span class="k">nullptr</span><span class="p">)</span> <span class="p">{}</span>
+</span></span><span class="line"><span class="cl">  <span class="k">explicit</span> <span class="nf">StlAllocator</span><span class="p">(</span><span class="kt">void</span><span class="o">*</span> <span class="n">p</span><span class="p">)</span> <span class="o">:</span> <span class="n">alloc_</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="p">{}</span>
+</span></span><span class="line"><span class="cl">  <span class="kt">void</span><span class="o">*</span> <span class="n">alloc_</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">};</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">struct</span> <span class="nc">BarDelete</span> <span class="o">:</span> <span class="k">public</span> <span class="n">StlAllocator</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="kt">void</span> <span class="nf">operator</span><span class="p">()(</span><span class="kt">void</span><span class="o">*</span><span class="p">)</span> <span class="k">const</span> <span class="p">{}</span>
+</span></span><span class="line"><span class="cl"><span class="p">};</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">struct</span> <span class="nc">FooDelete</span> <span class="o">:</span> <span class="k">public</span> <span class="n">StlAllocator</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="n">FooDelete</span><span class="p">()</span> <span class="o">=</span> <span class="k">default</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">  <span class="cm">/* implicit */</span> <span class="n">FooDelete</span><span class="p">(</span><span class="k">const</span> <span class="n">BarDelete</span><span class="o">&amp;</span> <span class="n">other</span><span class="p">)</span> <span class="o">:</span> <span class="n">StlAllocator</span><span class="p">(</span><span class="n">other</span><span class="p">.</span><span class="n">alloc_</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="p">{}</span>
+</span></span><span class="line"><span class="cl">  <span class="kt">void</span> <span class="nf">operator</span><span class="p">()(</span><span class="kt">void</span><span class="o">*</span><span class="p">)</span> <span class="k">const</span> <span class="p">{}</span>
+</span></span><span class="line"><span class="cl"><span class="p">};</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="n">unique_ptr</span><span class="o">&lt;</span><span class="n">Bar</span><span class="p">,</span> <span class="n">BarDelete</span><span class="o">&gt;</span> <span class="n">myalloc</span><span class="p">()</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="k">return</span> <span class="n">unique_ptr</span><span class="o">&lt;</span><span class="n">Bar</span><span class="p">,</span> <span class="n">BarDelete</span><span class="o">&gt;</span><span class="p">(</span><span class="k">new</span> <span class="n">Bar</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kt">void</span> <span class="nf">fun</span><span class="p">(</span><span class="k">const</span> <span class="n">unique_ptr</span><span class="o">&lt;</span><span class="n">Foo</span><span class="p">,</span> <span class="n">FooDelete</span><span class="o">&gt;&amp;</span> <span class="n">foo</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="n">cout</span> <span class="o">&lt;&lt;</span> <span class="s">&#34;fun &#34;</span> <span class="o">&lt;&lt;</span> <span class="n">foo</span><span class="p">.</span><span class="n">get</span><span class="p">()</span> <span class="o">&lt;&lt;</span> <span class="n">endl</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kt">int</span> <span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="p">,</span> <span class="kt">char</span> <span class="o">**</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="n">std</span><span class="o">::</span><span class="n">unique_ptr</span><span class="o">&lt;</span><span class="n">Foo</span><span class="p">,</span> <span class="n">FooDelete</span><span class="o">&gt;</span> <span class="n">foo</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">  <span class="n">std</span><span class="o">::</span><span class="n">unique_ptr</span><span class="o">&lt;</span><span class="n">Bar</span><span class="p">,</span> <span class="n">BarDelete</span><span class="o">&gt;</span> <span class="n">bar</span> <span class="o">=</span> <span class="n">myalloc</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl">  <span class="n">foo</span> <span class="o">=</span> <span class="n">std</span><span class="o">::</span><span class="n">move</span><span class="p">(</span><span class="n">bar</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">  <span class="k">auto</span> <span class="n">p</span> <span class="o">=</span> <span class="n">foo</span><span class="p">.</span><span class="n">get</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl">  <span class="n">cout</span> <span class="o">&lt;&lt;</span> <span class="s">&#34;p &#34;</span> <span class="o">&lt;&lt;</span> <span class="n">p</span> <span class="o">&lt;&lt;</span> <span class="n">endl</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">  <span class="k">if</span> <span class="p">(</span><span class="n">p</span> <span class="o">!=</span> <span class="n">foo</span><span class="p">.</span><span class="n">get</span><span class="p">())</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="n">cout</span> <span class="o">&lt;&lt;</span> <span class="s">&#34;wtf&#34;</span> <span class="o">&lt;&lt;</span> <span class="n">endl</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="n">abort</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl">  <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">  <span class="n">fun</span><span class="p">(</span><span class="n">foo</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">  <span class="k">return</span> <span class="mi">0</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre></div><pre tabindex="0"><code>$ g++ -std=c++11 -O -ftree-slp-vectorize SmallCore.cpp
+$ ./a.out
+p 0x602010
+wtf
+Aborted
+</code></pre><p>It moves a <code>unique_ptr</code> to a derived class into a <code>unique_ptr</code> to its base class.
+Then it asks <code>foo</code> for its pointer twice and compares the two answers.
+They differ.</p>
+<p>Both deleters carry a pointer.
+<code>StlAllocator</code> and <code>alloc_</code> are names from <a href="https://github.com/facebook/folly/blob/820c91a0f9cb1d5c7938a6e9394e625781919772/folly/Memory.h">folly</a>, where a deleter remembers which allocator its object came from.
+Our service used arena allocators, and its <code>unique_ptr</code>s had deleters like these.</p>
+<p>There is nothing exotic in those lines: no casts, no uninitialized memory, no aliasing tricks.
+To my eyes it had no undefined behaviour.
+I wanted more confidence than that before filing a public bug report, and the file was now small enough to show to a couple of C++ experts and ask.
+That ruled it out.</p>
+<h1 id="what-the-compiler-did">What the compiler did</h1>
+<p>A plain <code>unique_ptr</code> is 8 bytes, because its default deleter is empty.
+These are 16 bytes each: the deleter&rsquo;s pointer, then the pointer to the object.
+Moving one into the other comes down to four statements.
+This is how Richard Biener later wrote them in plain C, with <code>a</code> for <code>bar</code> and <code>b</code> for <code>foo</code> (the comments are mine):</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-c" data-lang="c"><span class="line"><span class="cl"><span class="kt">void</span> <span class="o">*</span><span class="n">tem</span> <span class="o">=</span> <span class="n">a</span><span class="p">.</span><span class="n">b</span><span class="p">;</span>    <span class="c1">// take the object pointer out of bar
+</span></span></span><span class="line"><span class="cl"><span class="n">a</span><span class="p">.</span><span class="n">b</span> <span class="o">=</span> <span class="p">(</span><span class="kt">void</span> <span class="o">*</span><span class="p">)</span><span class="mi">0</span><span class="p">;</span>    <span class="c1">// bar gives up ownership
+</span></span></span><span class="line"><span class="cl"><span class="n">b</span><span class="p">.</span><span class="n">b</span> <span class="o">=</span> <span class="n">tem</span><span class="p">;</span>          <span class="c1">// foo gets the object pointer
+</span></span></span><span class="line"><span class="cl"><span class="n">b</span><span class="p">.</span><span class="n">a</span> <span class="o">=</span> <span class="n">a</span><span class="p">.</span><span class="n">a</span><span class="p">;</span>          <span class="c1">// foo gets the deleter
+</span></span></span></code></pre></div><p>The vectorizer saw two 8-byte copies between neighbouring fields and merged them into one 16-byte copy.
+It put the 16-byte read after the write that empties <code>bar</code>.
+This is what GCC 4.8.5 generates for the C++ test case:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-asm" data-lang="asm"><span class="line"><span class="cl"><span class="nf">mov</span>    <span class="mi">0x18</span><span class="p">(</span><span class="nv">%rsp</span><span class="p">),</span><span class="nv">%rbx</span>     <span class="c1"># rbx = bar&#39;s object pointer
+</span></span></span><span class="line"><span class="cl"><span class="nf">movq</span>   <span class="no">$0x0</span><span class="p">,</span><span class="mi">0x18</span><span class="p">(</span><span class="nv">%rsp</span><span class="p">)</span>     <span class="c1"># bar&#39;s object pointer = null
+</span></span></span><span class="line"><span class="cl"><span class="nf">movdqa</span> <span class="mi">0x10</span><span class="p">(</span><span class="nv">%rsp</span><span class="p">),</span><span class="nv">%xmm0</span>    <span class="c1"># read 16 bytes of bar; its pointer is already null
+</span></span></span><span class="line"><span class="cl"><span class="nf">movdqa</span> <span class="nv">%xmm0</span><span class="p">,(</span><span class="nv">%rsp</span><span class="p">)</span>        <span class="c1"># write 16 bytes to foo
+</span></span></span></code></pre></div><p><code>foo</code> now owns a null pointer, and the real one survives only in a register.
+That explains the strange output.
+The first <code>foo.get()</code> prints the right address, because the compiler answers it from the register.
+The second is read back from memory, and it&rsquo;s null.
+In a real program that is a <code>unique_ptr</code> that looks fine where it&rsquo;s moved and is null wherever it&rsquo;s used next.</p>
+<h1 id="thirteen-hours">Thirteen hours</h1>
+<p>I filed <a href="https://gcc.gnu.org/bugzilla/show_bug.cgi?id=59374">GCC bug 59374</a> on Monday, December 2, 2013, at 4:02 in the afternoon in Menlo Park.
+The test case failed on GCC 4.8.1 and on a fresh build of trunk.</p>
+<p>Nine hours later Richard Biener confirmed it.
+Two hours after that he posted the code before and after the vectorizer and wrote: &ldquo;obvious violating a WAR dependency. I&rsquo;m sure it was me who broke this.&rdquo;
+WAR is write-after-read: the write that empties <code>bar</code> has to stay after the read.
+Seven minutes later he had the same failure in 20 lines of plain C.
+A little over an hour later he attached a patch.</p>
+<p>That&rsquo;s thirteen hours from my report to a patch.
+It was there at five the next morning, my time, and in GCC&rsquo;s trunk two days after that.</p>
+<h1 id="older-than-it-looked">Older than it looked</h1>
+<p>In January Richard came back to the bug.
+He wrote that backporting the fix to 4.8 would be hard, and that it wasn&rsquo;t complete.
+He had found another way to trigger the miscompile, and committed a second fix with the comment &ldquo;Now hopefully really fixed on trunk ;)&rdquo;.</p>
+<p>Jakub Jelinek bisected the C test case to a change from September 2010.
+The bug page lists GCC 4.6.4, 4.7.3 and 4.8.5 as failing, so the faulty check went out in three release series.
+My C++ test case passed on GCC 4.7.1 and failed on 4.8.1.</p>
+<p>The fix shipped in GCC 4.9.0 in April 2014.
+At Facebook another team, one closer to build support, backported the patch to GCC 4.8, and we eventually migrated to a newer version.</p>
+<p>Upstream, the fix never reached the 4.8 branch.
+The following July someone else filed <a href="https://gcc.gnu.org/bugzilla/show_bug.cgi?id=61863">&ldquo;Data corruption when creating temporary object&rdquo;</a> about a move constructor under GCC 4.8.
+It was the same bug.</p>
+<p>While writing this post I had a clanker fetch GCC 4.8.5, the last 4.8 release, from the Nix binary cache and compile the test case again.
+It still prints <code>wtf</code>:</p>
+<pre tabindex="0"><code>$ nix shell --impure --expr &#39;(import (fetchTarball
+    &#34;https://github.com/NixOS/nixpkgs/archive/nixos-19.09.tar.gz&#34;)
+    { system = &#34;x86_64-linux&#34;; }).gcc48&#39; \
+    -c g++ -std=c++11 -O -ftree-slp-vectorize SmallCore.cpp
+$ ./a.out
+p 0x3a0a1260
+wtf
+Aborted (core dumped)
+</code></pre><p>GCC 4.9.4 gets it right.</p>
+<p>That run also showed my unreliable oracle in miniature.
+The 48 lines fail with <code>-O -ftree-slp-vectorize</code> and pass at <code>-O3</code>, where the vectorizer runs too.
+At <code>-O2</code> and above GCC inlines <code>myalloc</code>, <code>bar</code> never exists in memory, and there are no copies left to merge.
+An optimization that has nothing to do with the bug decides whether it shows.</p>
+<h1 id="still-in-the-test-suite">Still in the test suite</h1>
+<p>Richard&rsquo;s reductions of the crash are still in GCC, as three files in its test suite: <a href="https://github.com/gcc-mirror/gcc/blob/master/gcc/testsuite/gcc.dg/torture/pr59374-1.c"><code>pr59374-1.c</code></a>, <a href="https://github.com/gcc-mirror/gcc/blob/master/gcc/testsuite/gcc.dg/torture/pr59374-2.c"><code>pr59374-2.c</code></a> and <a href="https://github.com/gcc-mirror/gcc/blob/master/gcc/testsuite/gcc.dg/torture/pr59374-3.c"><code>pr59374-3.c</code></a>.</p>
+<p>Nice welcome gift.</p>
+    </div>
+    <nav class="article-pager" aria-label="Adjacent posts">
+      <div class="pager-slot pager-prev">
+        <span class="pager-label">&larr; Previous</span>
+        <a href="/posts/anthropomorphize-operationally-not-ontologically/" class="pager-title">VI. Anthropomorphize Operationally, Not Ontologically</a>
+      </div>
+      <div class="pager-slot pager-next">
+        <span class="pager-label">Next &rarr;</span>
+        <a href="/posts/everything-was-const/" class="pager-title">Everything Was Const</a>
+      </div>
+    </nav>
+  </div>
+</article>
+
+  </main>
+  <footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-colophon">
+      <p class="footer-copyright">&copy; Bartosz Nitka</p>
+      <p class="footer-note">Systems, silicon, hardware repair &amp; coding agents</p>
+    </div>
+    <nav class="footer-nav" aria-label="Footer navigation">
+      <ul class="footer-nav-list">
+        <li><a href="/archives/">Archives</a></li>
+        <li><a href="/series/">Series</a></li>
+        <li><a href="/tags/">Tags</a></li>
+        <li><a href="https://github.com/niteria" rel="me noopener">GitHub</a></li>
+        <li><a href="/index.xml">RSS</a></li>
+      </ul>
+    </nav>
+  </div>
+</footer>
+
+  
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-P5EZCXRPMM"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-P5EZCXRPMM');
+        }
+      </script>
+
+</body>
+</html>

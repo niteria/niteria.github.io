@@ -1,0 +1,2012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>M5 MacBook Air on Linux vs macOS 27.2: Beating macOS on Idle and 1080p60 Video</title>
+  <meta name="description" content="Controlled battery benchmarks on the same M5 MacBook Air 13-inch (T8142 / J813) across Stock aurora27, Aurora open PRs, 6 upstream Linux PRs + zero-copy AVD->DCP NV12 direct scanout, and macOS 27.2: Linux beats macOS on static idle (1.22 W vs 1.54 W bl=0; 2.46 W vs 2.56 W indoor) AND 1080p60 video (2.75 W / 19.4 h, 0 mW GPU vs QuickTime 2.96 W / 18.0 h), sits within 61 mW screen-off (0.300 W vs 0.239 W), and reaches 64.5 mW deep sleep (34.4 days).">
+  <meta name="theme-color" content="#0b1726">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://niteria.github.io/m5-air-power/">
+  <meta property="og:title" content="M5 MacBook Air on Linux vs macOS 27.2: Beating macOS on Idle and 1080p60 Video">
+  <meta property="og:description" content="Same M5 MacBook Air 13-inch, Linux vs macOS 27.2: Linux beats macOS on idle (43.8h vs 34.6h bl=0; 21.7h vs 20.8h indoor) AND 1080p60 video (19.4h / 2.75 W / 0 mW GPU vs QuickTime 18.0h / 2.96 W), sits within 61 mW screen-off (0.300 W vs 0.239 W), and hits 34.4 days deep sleep.">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1726;
+      --surface: #12243a;
+      --raised: #1b324d;
+      --edge: #24405c;
+      --edge-hi: #46678a;
+      --ink: #eef5f6;
+      --dim: #abbdce;
+      --before: #64809e;
+      --mid: #4da3ff;
+      --mid-ink: #8ac4ff;
+      --after: #8be585;
+      --after-ink: #a8f69b;
+      --macos: #e5a955;
+      --macos-ink: #ffd18c;
+      --after-soft: rgba(168, 246, 155, 0.14);
+      --link: #e6b0e5;
+      --rail-soc: #338ced;
+      --rail-pmvc: #9887ef;
+      --rail-bl: #e76624;
+      --rail-plat: #d28e05;
+      --mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      --ease: 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 24px; -webkit-text-size-adjust: 100%; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 400 17px/1.65 var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection { background: rgba(163, 62, 162, 0.55); }
+    :focus-visible { outline: 2px solid var(--link); outline-offset: 3px; border-radius: 3px; }
+
+    a { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    a:hover { text-decoration-thickness: 2px; }
+    strong { font-weight: 650; }
+
+    code {
+      font-family: var(--mono);
+      font-size: 0.87em;
+      color: var(--ink);
+      background: var(--raised);
+      padding: 0.1em 0.36em;
+      border-radius: 4px;
+      overflow-wrap: anywhere;
+    }
+
+    .wrap {
+      position: relative;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 clamp(18px, 4vw, 40px) 64px;
+    }
+    .hidden { display: none !important; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .aurora {
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 560px;
+      pointer-events: none;
+      background:
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.10) 0 1px, rgba(255, 255, 255, 0.02) 2px, rgba(11, 23, 38, 0.42) 34px),
+        radial-gradient(46% 62% at 74% 16%, rgba(130, 179, 103, 0.85), transparent 72%),
+        radial-gradient(34% 58% at 96% 34%, rgba(163, 62, 162, 0.85), transparent 74%),
+        radial-gradient(52% 78% at 56% 0%, rgba(11, 96, 71, 0.95), transparent 76%);
+      -webkit-mask-image: linear-gradient(100deg, transparent 38%, #000 88%), linear-gradient(#000 20%, transparent 96%);
+      mask-image: linear-gradient(100deg, transparent 38%, #000 88%), linear-gradient(#000 20%, transparent 96%);
+      -webkit-mask-composite: source-in;
+      mask-composite: intersect;
+      opacity: 0.8;
+    }
+
+    /* Top bar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px 28px;
+      padding: 22px 0;
+      font-size: 15px;
+    }
+    .brand { font-weight: 650; }
+    .top-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 22px; }
+    .top-nav a { color: var(--ink); text-decoration: none; }
+    .top-nav a:hover { text-decoration: underline; }
+
+    .filter-btn, .rail-chip, .more-btn {
+      font: 550 15px/1.2 var(--sans);
+      padding: 9px 13px;
+      border: 1px solid var(--edge-hi);
+      border-radius: 7px;
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+    .filter-btn:hover, .rail-chip:hover, .more-btn:hover { background: var(--raised); border-color: var(--dim); }
+
+    /* Masthead */
+    .mast { position: relative; padding: clamp(36px, 6.5vw, 76px) 0 clamp(32px, 4.5vw, 48px); }
+    .eyebrow {
+      margin: 0 0 14px;
+      font: 600 13.5px/1.4 var(--mono);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--after-ink);
+    }
+    h1 {
+      margin: 0 0 22px;
+      font-size: clamp(36px, 5.8vw, 60px);
+      font-weight: 700;
+      line-height: 1.07;
+      letter-spacing: -0.03em;
+      text-wrap: balance;
+    }
+    .deck { margin: 0; max-width: 65ch; font-size: clamp(18px, 1.9vw, 20px); line-height: 1.6; }
+    .deck + .deck { margin-top: 14px; color: var(--dim); }
+    .deck + .deck strong { color: var(--ink); }
+
+    /* 4-stage progression strip */
+    .stages {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 28px;
+    }
+    .stage {
+      background: var(--surface);
+      border: 1px solid var(--edge);
+      border-top: 3px solid var(--before);
+      border-radius: 12px;
+      padding: 16px 16px;
+    }
+    .stage.is-mid { border-top-color: var(--mid); }
+    .stage.is-after { border-top-color: var(--after); }
+    .stage.is-macos { border-top-color: var(--macos); }
+    .stage-tag {
+      display: inline-block;
+      font: 650 11.5px/1.2 var(--mono);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--dim);
+      margin-bottom: 6px;
+    }
+    .stage.is-mid .stage-tag { color: var(--mid-ink); }
+    .stage.is-after .stage-tag { color: var(--after-ink); }
+    .stage.is-macos .stage-tag { color: var(--macos-ink); }
+    .stage h3 {
+      margin: 0 0 10px;
+      font-size: 16.5px;
+      font-weight: 680;
+      line-height: 1.25;
+      color: var(--ink);
+    }
+    .stage-metrics {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 6px;
+      font-size: 13.5px;
+      line-height: 1.38;
+      color: var(--dim);
+    }
+    .stage-metrics li {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      border-top: 1px solid rgba(36, 64, 92, 0.65);
+      padding-top: 6px;
+    }
+    .stage-metrics li:first-child { border-top: 0; padding-top: 0; }
+    .stage-metrics b {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .stage.is-mid .stage-metrics b.hi { color: var(--mid-ink); }
+    .stage.is-after .stage-metrics b.hi { color: var(--after-ink); }
+    .stage.is-macos .stage-metrics b.hi { color: var(--macos-ink); }
+    .stage-note {
+      margin: 10px 0 0;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--dim);
+    }
+
+    /* Section rhythm */
+    section.block { padding-top: clamp(56px, 7.5vw, 92px); }
+    section#workloads { padding-top: clamp(16px, 2.5vw, 28px); }
+    .flexhead {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px 24px;
+      margin-bottom: 12px;
+    }
+    h2 {
+      margin: 0;
+      font-size: clamp(27px, 3.4vw, 38px);
+      font-weight: 690;
+      line-height: 1.18;
+      letter-spacing: -0.022em;
+      text-wrap: balance;
+    }
+    .section-lead { margin: 0 0 28px; max-width: 70ch; color: var(--dim); }
+    .section-lead strong { color: var(--ink); }
+
+    /* Segmented toggle */
+    .mode {
+      display: inline-flex;
+      gap: 2px;
+      padding: 3px;
+      background: var(--surface);
+      border: 1px solid var(--edge-hi);
+      border-radius: 9px;
+    }
+    .mode label {
+      position: relative;
+      padding: 9px 15px;
+      border-radius: 6px;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--dim);
+      user-select: none;
+      transition: background 150ms ease, color 150ms ease;
+    }
+    .mode input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .mode label:hover { color: var(--ink); }
+    .mode label.is-checked { background: var(--ink); color: var(--bg); }
+    .mode:has(:checked) label:not(:has(:checked)) { background: transparent; color: var(--dim); }
+    .mode label:has(:checked) { background: var(--ink); color: var(--bg); }
+    .mode label:focus-within { outline: 2px solid var(--link); outline-offset: 1px; }
+
+    .u-t, .r-p { display: none; }
+    .is-time .u-t, .is-pct .r-p { display: revert; }
+    .is-time .u-s, .is-pct .r-g { display: none; }
+    #workloads:has(#unit-time:checked) .u-t { display: revert; }
+    #workloads:has(#unit-time:checked) .u-s { display: none; }
+    #rails:has(#rail-pct:checked) .r-p { display: revert; }
+    #rails:has(#rail-pct:checked) .r-g { display: none; }
+
+    /* Before / After paired bars */
+    .chart {
+      background: var(--surface);
+      border: 1px solid var(--edge);
+      border-radius: 14px;
+      padding: 26px 30px 12px;
+    }
+    .chart-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px 24px;
+      margin-bottom: 10px;
+      font-size: 15.5px;
+      color: var(--dim);
+    }
+    .chart-head strong { color: var(--ink); }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+    .legend > span { display: inline-flex; align-items: center; gap: 8px; }
+    .swatch { display: inline-block; flex: none; width: 13px; height: 13px; border-radius: 3px; }
+    .swatch.before { background: var(--before); }
+    .swatch.mid { background: var(--mid); }
+    .swatch.after { background: var(--after); }
+    .swatch.macos { background: var(--macos); }
+    .chart-group {
+      margin: 14px 0 4px;
+      padding: 8px 0 4px;
+      font: 650 12.5px/1.3 var(--mono);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--dim);
+      border-top: 1px solid var(--edge-hi);
+    }
+    .chart-group:first-of-type { margin-top: 8px; }
+
+    .cmp-row {
+      display: grid;
+      grid-template-columns: 248px minmax(0, 1fr) 158px;
+      column-gap: 24px;
+      align-items: center;
+      padding: 16px 0;
+      border-top: 1px solid var(--edge);
+    }
+    .cmp-name strong { display: block; font-size: 17px; line-height: 1.35; }
+    .cmp-name small { display: block; margin-top: 3px; font-size: 14px; line-height: 1.45; color: var(--dim); }
+
+    .bar-line { --v: var(--s); display: flex; align-items: center; gap: 10px; height: 24px; }
+    .is-time .bar-line { --v: var(--t); }
+    #workloads:has(#unit-time:checked) .bar-line { --v: var(--t); }
+    .bar-line + .bar-line { margin-top: 4px; }
+    .bar {
+      flex: none;
+      width: calc((100% - 165px) * var(--v));
+      min-width: 6px;
+      height: 100%;
+      border-radius: 0 4px 4px 0;
+      transition: width var(--ease);
+    }
+    .before > .bar { background: var(--before); }
+    .mid > .bar { background: var(--mid); }
+    .after > .bar { background: var(--after); }
+    .macos > .bar { background: var(--macos); }
+    .bar-val { font-size: 14px; font-weight: 550; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--dim); }
+    .mid > .bar-val { color: var(--mid-ink); }
+    .after > .bar-val { font-size: 15px; font-weight: 700; color: var(--ink); }
+    .macos > .bar-val { color: var(--macos-ink); }
+
+    .cmp-result { text-align: right; line-height: 1.35; }
+    .cmp-result b { display: block; font-size: 21px; font-weight: 700; letter-spacing: -0.015em; color: var(--after-ink); white-space: nowrap; }
+    .cmp-result b.neutral { color: var(--dim); }
+    .cmp-result span { font-size: 14px; color: var(--dim); white-space: nowrap; }
+
+    /* Three plain statements under the chart */
+    .takeaways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 36px; margin: 32px 0 0; }
+    .takeaways dt { font-size: 17.5px; font-weight: 650; line-height: 1.35; }
+    .takeaways dd { margin: 5px 0 0; font-size: 15.5px; line-height: 1.55; color: var(--dim); }
+
+    /* Expandable details */
+    details.more > summary, details.method > summary { cursor: pointer; list-style: none; }
+    details.more > summary::-webkit-details-marker, details.method > summary::-webkit-details-marker { display: none; }
+    details.more > summary {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 0;
+      font-size: 15.5px;
+      font-weight: 550;
+      color: var(--link);
+    }
+    details.more > summary::before { content: "+"; font: 500 18px/1 var(--mono); }
+    details.more[open] > summary::before { content: "−"; }
+    details.more > summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .chart-more { margin-top: 24px; }
+
+    /* Findings / Task cards */
+    .task-stack { display: grid; gap: 20px; }
+    .task-card {
+      background: var(--surface);
+      border: 1px solid var(--edge);
+      border-radius: 14px;
+      padding: 26px 30px;
+    }
+    .task-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px 20px;
+      margin-bottom: 12px;
+    }
+    .task-head h3 {
+      margin: 0;
+      font-size: clamp(20px, 2.2vw, 23px);
+      font-weight: 670;
+      line-height: 1.25;
+      letter-spacing: -0.015em;
+    }
+    .task-meta {
+      font: 500 13.5px/1.35 var(--mono);
+      color: var(--after-ink);
+      white-space: nowrap;
+    }
+    .task-card > p {
+      margin: 0 0 16px;
+      max-width: 74ch;
+      color: var(--dim);
+      font-size: 16px;
+    }
+    .task-card > p strong { color: var(--ink); }
+
+    pre.log {
+      margin: 12px 0 16px;
+      padding: 14px 16px;
+      border-radius: 9px;
+      background: #08111c;
+      border: 1px solid var(--edge);
+      font: 400 13.5px/1.55 var(--mono);
+      color: var(--ink);
+      overflow-x: auto;
+    }
+    pre.log .dim { color: var(--dim); }
+    pre.log .hi { color: var(--after-ink); font-weight: 600; }
+
+    .stat-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin: 14px 0 16px;
+    }
+    .stat-mini {
+      padding: 12px 14px;
+      border-radius: 9px;
+      background: rgba(11, 23, 38, 0.55);
+      border: 1px solid var(--edge);
+    }
+    .stat-mini b {
+      display: block;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--after-ink);
+      font-variant-numeric: tabular-nums;
+    }
+    .stat-mini span {
+      display: block;
+      margin-top: 3px;
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--dim);
+    }
+
+    .pr-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 16px;
+      margin-top: 12px;
+    }
+    .pr-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 13px 15px;
+      border-radius: 10px;
+      background: rgba(11, 23, 38, 0.55);
+      border: 1px solid var(--edge);
+    }
+    .pr-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      font-size: 14px;
+    }
+    .pr-id {
+      font-family: var(--mono);
+      font-weight: 650;
+      color: var(--link);
+      text-decoration: none;
+    }
+    .pr-id:hover { text-decoration: underline; }
+    .pr-win {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 650;
+      color: var(--after-ink);
+      white-space: nowrap;
+    }
+    .pr-desc { font-size: 14.5px; line-height: 1.45; color: var(--dim); }
+    .pr-desc strong { color: var(--ink); font-weight: 600; }
+
+    /* Stacked rail breakdown */
+    .rail-legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 6px; }
+    .rail-chip { display: inline-flex; align-items: center; gap: 9px; padding: 8px 12px; border-color: var(--edge); }
+    .rail-chip .code { font: 500 13px/1.2 var(--mono); color: var(--dim); }
+    .rail-chip.active { border-color: var(--ink); background: var(--raised); }
+    .rail-readout { margin: 12px 0 16px; min-height: 3.6em; max-width: 78ch; font-size: 15.5px; line-height: 1.6; color: var(--dim); }
+    .rail-readout strong { color: var(--ink); }
+
+    .rail-row {
+      display: grid;
+      grid-template-columns: 248px minmax(0, 1fr) 98px;
+      column-gap: 24px;
+      align-items: center;
+      padding: 14px 0;
+      border-top: 1px solid var(--edge);
+    }
+    .rail-track { display: flex; height: 34px; }
+    .rail-seg {
+      container-type: inline-size;
+      width: var(--a);
+      height: 100%;
+      border-right: 2px solid var(--surface);
+      background: var(--c);
+      background-clip: padding-box;
+      color: #08111c;
+      cursor: pointer;
+      transition: width var(--ease), opacity 150ms ease;
+    }
+    .rail-seg.is-zero { border-right: 0; }
+    .rail-seg b {
+      display: none;
+      height: 100%;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    @container (min-width: 44px) { .rail-seg b { display: flex; } }
+    .rail-total { text-align: right; font-size: 17px; font-weight: 700; line-height: 1.3; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .rail-total small { display: block; font-size: 13px; font-weight: 500; color: var(--dim); }
+
+    [data-active-rail] .rail-seg { opacity: 0.22; }
+    [data-active-rail] .rail-seg.is-on { opacity: 1; }
+
+    /* Tables */
+    .table-wrap { margin-top: 12px; overflow-x: auto; border-radius: 12px; background: var(--surface); border: 1px solid var(--edge); }
+    .data-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 15px; }
+    .data-table th, .data-table td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--edge);
+      text-align: right;
+      white-space: nowrap;
+    }
+    .data-table tbody:last-child tr:last-child > * { border-bottom: 0; }
+    .data-table thead th { font-size: 14px; font-weight: 600; line-height: 1.35; vertical-align: bottom; }
+    .data-table thead small { display: block; font-size: 12.5px; font-weight: 500; color: var(--dim); }
+    .data-table th:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); text-align: left; font-weight: 600; }
+    .data-table tbody th small {
+      display: block;
+      min-width: 11em;
+      font-size: 13.5px;
+      font-weight: 400;
+      line-height: 1.4;
+      color: var(--dim);
+      white-space: normal;
+    }
+    .data-table td { font-weight: 550; font-variant-numeric: tabular-nums; }
+    .data-table td.note { text-align: left; font-weight: 400; font-size: 14px; color: var(--dim); white-space: normal; min-width: 14em; }
+    .data-table th.note { text-align: left; }
+    .data-table .up { color: var(--after-ink); }
+    .data-table tbody + tbody tr:first-child > * { border-top: 1px solid var(--edge-hi); }
+
+    /* Method */
+    .method-list { border-top: 1px solid var(--edge); }
+    details.method { border-bottom: 1px solid var(--edge); }
+    details.method > summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 0;
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+    details.method > summary::after { content: "+"; font: 500 22px/1 var(--mono); color: var(--dim); }
+    details.method[open] > summary::after { content: "−"; }
+    details.method > summary:hover { color: var(--link); }
+    .m-body { padding: 0 0 24px; max-width: 74ch; font-size: 16px; color: var(--dim); }
+    .m-body p { margin: 0 0 14px; }
+    .m-body p:last-child { margin-bottom: 0; }
+    .m-body strong { color: var(--ink); }
+    .names { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 26px; margin: 0; }
+    .names dt { font-weight: 600; color: var(--ink); }
+    .names dd { margin: 0; }
+
+    /* Changelog / PR Stack */
+    .ledger-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; padding-bottom: 18px; }
+    .filter-group { display: flex; flex-wrap: wrap; gap: 7px; }
+    .filter-btn { border-color: var(--edge); }
+    .filter-btn.active { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+    .ledger-search {
+      flex: 1 1 220px;
+      max-width: 300px;
+      margin-left: auto;
+      padding: 9px 13px;
+      font: 400 15.5px/1.3 var(--sans);
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--edge-hi);
+      border-radius: 7px;
+    }
+    .ledger-search::placeholder { color: var(--dim); opacity: 1; }
+
+    .ledger-row {
+      display: grid;
+      grid-template-columns: 124px minmax(0, 1fr) 118px;
+      align-items: start;
+      gap: 18px;
+      padding: 16px 0;
+      border-top: 1px solid var(--edge);
+    }
+    .pill {
+      display: inline-block;
+      min-width: 112px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 650;
+      line-height: 1.35;
+      text-align: center;
+    }
+    .pill-main { background: rgba(152, 135, 239, 0.22); color: #d0c7fc; }
+    .pill-open { background: var(--after-soft); color: var(--after-ink); border: 1px solid rgba(139, 229, 133, 0.35); }
+    .pill-draft { background: rgba(51, 140, 237, 0.22); color: #9ecbff; }
+    .pill-finding { background: rgba(210, 142, 5, 0.22); color: #f7cf78; }
+    .ledger-repo { display: block; font-size: 14px; line-height: 1.45; color: var(--dim); }
+    .ledger-title { font-size: 16.5px; font-weight: 600; line-height: 1.4; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+    .ledger-title:hover { text-decoration: underline; }
+    .ledger-summary { margin: 5px 0 0; max-width: 74ch; font-size: 15px; line-height: 1.55; color: var(--dim); }
+    .ledger-date { text-align: right; font-size: 14px; line-height: 1.7; color: var(--dim); white-space: nowrap; font-family: var(--mono); }
+    .ledger-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; padding-top: 20px; border-top: 1px solid var(--edge); }
+    .count-note { font-size: 15px; color: var(--dim); font-variant-numeric: tabular-nums; }
+    .ledger-empty { padding: 34px 0; border-top: 1px solid var(--edge); color: var(--dim); }
+
+    footer {
+      margin-top: 72px;
+      padding-top: 24px;
+      border-top: 1px solid var(--edge);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px 28px;
+      font-size: 15px;
+      color: var(--dim);
+    }
+    .foot-links { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 20px; }
+
+    /* Responsive */
+    @media (max-width: 1020px) {
+      .stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 940px) {
+      .cmp-row { grid-template-columns: 190px minmax(0, 1fr) 138px; column-gap: 18px; }
+      .rail-row { grid-template-columns: 190px minmax(0, 1fr) 86px; column-gap: 18px; }
+    }
+    @media (max-width: 760px) {
+      .stages { grid-template-columns: 1fr; }
+      .top-nav { gap: 4px 16px; }
+      .aurora { height: 420px; opacity: 0.5; }
+      .pr-grid { grid-template-columns: 1fr; }
+      .stat-strip { grid-template-columns: 1fr; }
+      .task-card { padding: 20px 18px; margin-inline: -6px; }
+      .chart { padding: 20px 18px 8px; margin-inline: -6px; }
+      .cmp-row, .rail-row { grid-template-columns: minmax(0, 1fr) auto; gap: 12px 16px; }
+      .cmp-plot, .rail-plot { grid-column: 1 / -1; grid-row: 2; }
+      .cmp-result, .rail-total { grid-column: 2; grid-row: 1; }
+      .cmp-result b { font-size: 19px; }
+      .bar { width: calc((100% - 140px) * var(--v)); }
+      .takeaways { grid-template-columns: 1fr; }
+      .names { grid-template-columns: 1fr; gap: 2px; }
+      .names dd { margin-bottom: 12px; }
+      .ledger-search { max-width: none; margin-left: 0; }
+      .ledger-row { grid-template-columns: minmax(0, 1fr) auto; gap: 9px 12px; }
+      .ledger-main { grid-column: 1 / -1; grid-row: 2; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition: none !important; }
+    }
+    @media (forced-colors: active) {
+      .bar, .rail-seg, .swatch { forced-color-adjust: none; }
+      .aurora { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"></div>
+  <div class="wrap">
+    <header class="topbar">
+      <span class="brand">niteria · Aurora Notes</span>
+      <nav class="top-nav" aria-label="On this page">
+        <a href="#workloads">Benchmarks</a>
+        <a href="#findings">What we found</a>
+        <a href="#rails">Rail breakdown</a>
+        <a href="#methodology">Methodology</a>
+        <a href="#feed-section">PR stack</a>
+        <a href="/m5-max-glimmer/">M5 Max Glimmer</a>
+        <a href="/">Blog</a>
+      </nav>
+    </header>
+
+    <section class="mast" aria-label="Summary">
+      <p class="eyebrow">MacBook Air 13" M5 (Mac17,3 · T8142 · J813) · Aurora Linux 7.4 vs macOS 27.2 · Dec 29, 2026</p>
+      <h1>M5 MacBook Air on Linux vs macOS:<br>Stock vs Open PRs vs My PRs</h1>
+      <p class="deck">
+        Inspired by <a href="https://axxzywastaken.github.io/aurora-feed/">Axxzy's M4 Max battery work</a>, I measured real battery life—hours of simulated work and days of standby—on the exact same fanless <strong>13-inch M5 MacBook Air</strong> across four steps: <strong>(a) stock <code>7.4.0-aurora27</code></strong>, <strong>(b) Aurora's <code>main</code> + 13 open power PRs</strong>, <strong>(c) 6 upstream Linux PRs</strong> (<a href="https://github.com/aurora-silicon/linux/pull/9057">#9057</a>, <a href="https://github.com/aurora-silicon/linux/pull/9066">#9066</a>, <a href="https://github.com/aurora-silicon/linux/pull/9058">#9058</a>, <a href="https://github.com/aurora-silicon/linux/pull/9101">#9101</a>, <a href="https://github.com/aurora-silicon/linux/pull/9102">#9102</a>, <a href="https://github.com/aurora-silicon/linux/pull/9103">#9103</a>) + zero-copy AVD→DCP <code>NV12</code> direct scanout, and <strong>(d) macOS 27.2 (<code>26B123</code>)</strong> on the same laptop.
+      </p>
+
+      <div class="stages">
+        <div class="stage">
+          <span class="stage-tag">a · Linux Stock</span>
+          <h3><code>7.4.0-aurora27</code></h3>
+          <ul class="stage-metrics">
+            <li><span>Indoor desktop</span><b>21.0 h</b></li>
+            <li><span>Panel idle (<code>bl=0</code>)</span><b>35.6 h</b></li>
+            <li><span>1080p60 video</span><b>11.4 / 10.5 h</b></li>
+            <li><span>60 fps Vulkan</span><b>15.1 h</b></li>
+            <li><span>Deep sleep</span><b>20.5 days</b></li>
+          </ul>
+          <p class="stage-note">Already strong on active workloads; sleep sits at <code>108.6 mW</code>.</p>
+        </div>
+
+        <div class="stage is-mid">
+          <span class="stage-tag">b · + Aurora Open PRs</span>
+          <h3><code>main</code> + 13 open PRs</h3>
+          <ul class="stage-metrics">
+            <li><span>Indoor desktop</span><b>21.3 h</b></li>
+            <li><span>Panel idle (<code>bl=0</code>)</span><b class="hi">41.0 h (+5.4 h)</b></li>
+            <li><span>Screen-off awake</span><b>107 h (4.5 d)</b></li>
+            <li><span>Idle IRQs / P-wakes</span><b class="hi">-38% / -79%</b></li>
+            <li><span>Deep sleep</span><b class="hi">34.4 d (+13.9 d)</b></li>
+          </ul>
+          <p class="stage-note"><code>#8876</code> + <code>#8975</code> cut deep sleep 40.6% (<code>64.5 mW</code>); <code>#9015</code> + <code>#7641</code> slash IRQs.</p>
+        </div>
+
+        <div class="stage is-after">
+          <span class="stage-tag">c · + My PRs &amp; YUV DS</span>
+          <h3>6 Linux PRs + <code>NV12</code> scanout</h3>
+          <ul class="stage-metrics">
+            <li><span>Indoor desktop</span><b class="hi">21.7 h (beats macOS)</b></li>
+            <li><span>Panel idle (<code>bl=0</code>)</span><b class="hi">43.8 h (beats macOS)</b></li>
+            <li><span>1080p60 video</span><b class="hi">19.4 h (beats macOS!)</b></li>
+            <li><span>Screen-off awake</span><b class="hi">178 h / 7.4 d (+71 h)</b></li>
+            <li><span>Deep sleep</span><b class="hi">34.4 days</b></li>
+          </ul>
+          <p class="stage-note">Beats macOS 27.2 on idle <strong>and</strong> 1080p60 video (<code>0.0 mW</code> GPU); within <code>61 mW</code> screen-off.</p>
+        </div>
+
+        <div class="stage is-macos">
+          <span class="stage-tag">d · Reference</span>
+          <h3>macOS 27.2 (<code>26B123</code>)</h3>
+          <ul class="stage-metrics">
+            <li><span>Indoor desktop</span><b>20.8 h (2.56 W)</b></li>
+            <li><span>Panel idle (<code>bl=0</code>)</span><b>34.6 h (1.54 W)</b></li>
+            <li><span>1080p60 QuickTime</span><b>18.0 h (2.96 W)</b></li>
+            <li><span>Screen-off awake</span><b class="hi">223 h / 9.3 d</b></li>
+            <li><span>Deep sleep</span><b>— (1 mAh ioreg)</b></li>
+          </ul>
+          <p class="stage-note">Same laptop, matched <code>+1.04 W</code> backlight (<code>bl=0.445</code>), Spotlight paused, 60s SMC.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 1: BEFORE / AFTER BENCHMARKS -->
+    <section class="block is-time" id="workloads" aria-labelledby="h-workloads">
+      <div class="flexhead">
+        <h2 id="h-workloads">Hours of work &amp; sleep: Linux progression vs macOS 27.2</h2>
+        <div class="mode" role="radiogroup" aria-label="Display units">
+          <label class="is-checked"><input type="radio" name="unit" id="unit-time" checked>Battery life</label>
+          <label><input type="radio" name="unit" id="unit-watts">Power / IRQs</label>
+        </div>
+      </div>
+      <p class="section-lead">
+        Same M5 Air (<code>Mac17,3</code>, 53.3 Wh full battery), unplugged, Wi-Fi &amp; Bluetooth on, matched indoor backlight power (<code>+1.05 W</code> on Linux <code>bl=100/500</code> vs <code>+1.04 W</code> on macOS <code>bl=0.445</code>), background sync / Spotlight paused. Toggle <strong>Power / IRQs</strong> for raw watts.
+      </p>
+
+      <div class="chart">
+        <div class="chart-head">
+          <strong>Longer battery life is better · Lower power is better</strong>
+          <div class="legend">
+            <span><i class="swatch before"></i>(a) Linux Stock (<code>aurora27</code>)</span>
+            <span><i class="swatch mid"></i>(b) + Open PRs (<code>main</code> + 13)</span>
+            <span><i class="swatch after"></i>(c) + My PRs (6 Linux PRs + <code>NV12</code> DS)</span>
+            <span><i class="swatch macos"></i>(d) macOS 27.2</span>
+          </div>
+        </div>
+
+        <div class="chart-group">Simulated work · hours on 53.3 Wh battery</div>
+
+        <div class="cmp-row">
+          <div class="cmp-name">
+            <strong>Indoor desktop / reading</strong>
+            <small>Matched backlight (<code>+1.05 W</code> Linux <code>bl=100</code> · <code>+1.04 W</code> macOS <code>bl=0.445</code>)</small>
+          </div>
+          <div class="cmp-plot">
+            <div class="bar-line before" style="--s:0.5010;--t:0.9677"><span class="bar"></span><span class="bar-val"><span class="sr-only">Stock </span><span class="u-s">2.54 W (stock)</span><span class="u-t">21.0 h (stock)</span></span></div>
+            <div class="bar-line mid" style="--s:0.4931;--t:0.9816"><span class="bar"></span><span class="bar-val"><span class="sr-only">Open PRs </span><span class="u-s">2.50 W (+ open PRs)</span><span class="u-t">21.3 h (+ open PRs)</span></span></div>
+            <div class="bar-line after" style="--s:0.4852;--t:1.0000"><span class="bar"></span><span class="bar-val"><span class="sr-only">My PRs </span><span class="u-s">2.46 W (+ my PRs)</span><span class="u-t">21.7 h (+ my PRs)</span></span></div>
+            <div class="bar-line macos" style="--s:0.5049;--t:0.9585"><span class="bar"></span><span class="bar-val"><span class="sr-only">macOS 27.2 </span><span class="u-s">2.56 W (macOS 27.2)</span><span class="u-t">20.8 h (macOS 27.2)</span></span></div>
+          </div>
+          <div class="cmp-result">
+            <b>Linux +0.9 h</b>
+            <span>-100 mW vs macOS</span>
+          </div>
+        </div>
+
+        <div class="cmp-row">
+          <div class="cmp-name">
+            <strong>Static idle, backlight off (<code>bl=0</code>)</strong>
+            <small>Panel active, Wi-Fi &amp; BT on; isolates SoC + display/platform floor</small>
+          </div>
+          <div class="cmp-plot">
+            <div class="bar-line before" style="--s:0.2959;--t:0.8128"><span class="bar"></span><span class="bar-val"><span class="sr-only">Stock </span><span class="u-s">1.50 W (stock)</span><span class="u-t">35.6 h (stock)</span></span></div>
+            <div class="bar-line mid" style="--s:0.2564;--t:0.9361"><span class="bar"></span><span class="bar-val"><span class="sr-only">Open PRs </span><span class="u-s">1.30 W (+ open PRs)</span><span class="u-t">41.0 h (+ open PRs)</span></span></div>
+            <div class="bar-line after" style="--s:0.2406;--t:1.0000"><span class="bar"></span><span class="bar-val"><span class="sr-only">My PRs </span><span class="u-s">1.22 W (+ my PRs)</span><span class="u-t">43.8 h (+ my PRs)</span></span></div>
+            <div class="bar-line macos" style="--s:0.3037;--t:0.7900"><span class="bar"></span><span class="bar-val"><span class="sr-only">macOS 27.2 </span><span class="u-s">1.54 W (macOS 27.2)</span><span class="u-t">34.6 h (macOS 27.2)</span></span></div>
+          </div>
+          <div class="cmp-result">
+            <b>Linux +9.2 h</b>
+            <span>-320 mW vs macOS</span>
+          </div>
+        </div>
+
+        <div class="cmp-row">
+          <div class="cmp-name">
+            <strong>1080p60 H.264 video (fullscreen)</strong>
+            <small>Same <code>testsrc2</code> clip at matched indoor brightness; AVD→DCP <code>NV12</code> direct scanout vs QuickTime</small>
+          </div>
+          <div class="cmp-plot">
+            <div class="bar-line before" style="--s:1.0000;--t:0.5876"><span class="bar"></span><span class="bar-val"><span class="sr-only">Stock </span><span class="u-s">5.07 SW / 4.67 W AVD</span><span class="u-t">10.5 SW / 11.4 h AVD</span></span></div>
+            <div class="bar-line mid" style="--s:0.7495;--t:0.7216"><span class="bar"></span><span class="bar-val"><span class="sr-only">profile=fast </span><span class="u-s">3.80 W (+ profile=fast)</span><span class="u-t">14.0 h (+ profile=fast)</span></span></div>
+            <div class="bar-line after" style="--s:0.5414;--t:1.0000"><span class="bar"></span><span class="bar-val"><span class="sr-only">NV12 Direct Scanout </span><span class="u-s">2.75 W (AVD→DCP NV12 DS)</span><span class="u-t">19.4 h (AVD→DCP NV12 DS)</span></span></div>
+            <div class="bar-line macos" style="--s:0.5858;--t:0.9278"><span class="bar"></span><span class="bar-val"><span class="sr-only">macOS 27.2 </span><span class="u-s">2.97 W (macOS QuickTime)</span><span class="u-t">18.0 h (macOS QuickTime)</span></span></div>
+          </div>
+          <div class="cmp-result">
+            <b>Linux +1.4 h</b>
+            <span>-225 mW vs macOS · 0 mW GPU</span>
+          </div>
+        </div>
+
+        <div class="cmp-row">
+          <div class="cmp-name">
+            <strong>60 fps Vulkan (<code>vkcube</code>)</strong>
+            <small><code>bl=100</code>; P-cores 99.6% @ 1.31 GHz, E-cores 95.1% @ 0.97 GHz</small>
+          </div>
+          <div class="cmp-plot">
+            <div class="bar-line before" style="--s:0.6943;--t:1.0000"><span class="bar"></span><span class="bar-val"><span class="sr-only">Stock </span><span class="u-s">3.52 W (stock)</span><span class="u-t">15.1 h (stock)</span></span></div>
+            <div class="bar-line mid" style="--s:0.7041;--t:0.9868"><span class="bar"></span><span class="bar-val"><span class="sr-only">Open PRs </span><span class="u-s">3.57 W (+ open PRs)</span><span class="u-t">14.9 h (+ open PRs)</span></span></div>
+          </div>
+          <div class="cmp-result">
+            <b class="neutral">~parity</b>
+            <span>stock already optimal</span>
+          </div>
+        </div>
+
+        <div class="chart-group">Sleep &amp; screen-off standby · hours / days on 53.3 Wh battery</div>
+
+        <div class="cmp-row">
+          <div class="cmp-name">
+            <strong>Screen-off awake (<code>DPMS-off</code>)</strong>
+            <small>Display blanked, Wi-Fi + BT up: 50 ms BT → <code>#9066</code> 1s → <code>+ HZ=250</code> vs macOS</small>
+          </div>
+          <div class="cmp-plot">
+            <div class="bar-line mid" style="--s:1.0000;--t:0.4798"><span class="bar"></span><span class="bar-val"><span class="sr-only">Open PRs </span><span class="u-s">0.497 W (open PRs)</span><span class="u-t">107 h / 4.5 d (open PRs)</span></span></div>
+            <div class="bar-line after" style="--s:0.6982;--t:0.6906"><span class="bar"></span><span class="bar-val"><span class="sr-only">PR 9066 </span><span class="u-s">0.347 W (+ #9066 1s BT)</span><span class="u-t">154 h / 6.4 d (+ #9066)</span></span></div>
+            <div class="bar-line after" style="--s:0.6036;--t:0.7982"><span class="bar"></span><span class="bar-val"><span class="sr-only">PR 9066 + HZ=250 </span><span class="u-s">0.300 W (+ HZ=250)</span><span class="u-t">178 h / 7.4 d (+ HZ=250)</span></span></div>
+            <div class="bar-line macos" style="--s:0.4809;--t:1.0000"><span class="bar"></span><span class="bar-val"><span class="sr-only">macOS 27.2 </span><span class="u-s">0.239 W (macOS 27.2)</span><span class="u-t">223 h / 9.3 d (macOS 27.2)</span></span></div>
+          </div>
+          <div class="cmp-result">
+            <b>within 61 mW</b>
+            <span>closed 76% of macOS gap</span>
+          </div>
+        </div>
+
+        <div class="cmp-row">
+          <div class="cmp-name">
+            <strong>Deep sleep (<code>mem_sleep=deep</code>)</strong>
+            <small>180s automated <code>rtcwake -d /dev/rtc1</code>; 1 µAh <code>charge_counter</code></small>
+          </div>
+          <div class="cmp-plot">
+            <div class="bar-line before" style="--s:1.0000;--t:0.5944"><span class="bar"></span><span class="bar-val"><span class="sr-only">Stock </span><span class="u-s">108.6 mW (stock)</span><span class="u-t">491 h / 20.5 d (stock)</span></span></div>
+            <div class="bar-line mid" style="--s:0.5939;--t:1.0000"><span class="bar"></span><span class="bar-val"><span class="sr-only">Open PRs </span><span class="u-s">64.5 mW (+ open PRs)</span><span class="u-t">826 h / 34.4 d (+ open PRs)</span></span></div>
+            <div class="bar-line after" style="--s:0.5939;--t:1.0000"><span class="bar"></span><span class="bar-val"><span class="sr-only">My PRs </span><span class="u-s">64.5 mW (+ my PRs, clean wake)</span><span class="u-t">826 h / 34.4 d (+ my PRs)</span></span></div>
+          </div>
+          <div class="cmp-result">
+            <b>+13.9 days</b>
+            <span>+335 h · 1.68× standby</span>
+          </div>
+        </div>
+
+        <div class="chart-group">Background CPU activity</div>
+
+        <div class="cmp-row">
+          <div class="cmp-name">
+            <strong>Idle interrupts / sec</strong>
+            <small>Static desktop (<code>bl=100</code>); <code>#9015</code> + <code>#7641</code> + <code>HZ=250</code> (<code>-46%</code> tick)</small>
+          </div>
+          <div class="cmp-plot">
+            <div class="bar-line before" style="--s:1.0000;--t:0.5200"><span class="bar"></span><span class="bar-val"><span class="sr-only">Stock </span><span class="u-s">2,124 /s (2,552 w/o VFR)</span><span class="u-t">12–34 P-wakes/s (stock)</span></span></div>
+            <div class="bar-line mid" style="--s:0.6248;--t:1.0000"><span class="bar"></span><span class="bar-val"><span class="sr-only">Open PRs </span><span class="u-s">1,327 /s (+ open PRs)</span><span class="u-t">4–6 P-wakes/s (+ open PRs)</span></span></div>
+          </div>
+          <div class="cmp-result">
+            <b>-38% IRQs</b>
+            <span>-79% P-core wakeups</span>
+          </div>
+        </div>
+      </div>
+
+      <dl class="takeaways">
+        <div>
+          <dt>Tuned Linux beats macOS 27.2 on static desktop idle</dt>
+          <dd>On the exact same M5 Air, tuned Linux idles at <strong>1.22 W (<code>43.8 h</code>)</strong> at <code>bl=0</code> vs macOS 27.2's <strong>1.54 W (<code>34.6 h</code>, <code>21 mW</code> CPU)</strong>—a <strong>-320 mW (+9.2 h)</strong> lead—and <strong>2.46 W (<code>21.7 h</code>)</strong> vs <strong>2.56 W (<code>20.8 h</code>)</strong> at matched indoor backlight.</dd>
+        </div>
+        <div>
+          <dt>Within 61 mW of macOS screen-off, 34.4 days deep sleep</dt>
+          <dd><code>#9066</code> (1 s BT backoff) + <code>HZ=250</code> closed <strong>76% of the gap to macOS</strong> on screen-off awake idle (<code>0.497 → 0.300 W</code> vs macOS <code>0.239 W</code>, even with WFI-only cpuidle on M5 Linux), while <code>#8876</code>/<code>#8975</code> pushed deep sleep to <strong>64.5 mW</strong>.</dd>
+        </div>
+        <div>
+          <dt>Zero-copy AVD→DCP <code>NV12</code> scanout beats macOS QuickTime</dt>
+          <dd>Bypassing GPU composition completely via <code>vo=dmabuf-wayland</code> + hardware <code>NV12</code> direct scanout drops 1080p60 playback to <strong>2.745 W (<code>19.4 h</code>, <code>0.0 mW</code> GPU <code>PP1b</code>)</strong>—only <code>+289 mW</code> above static desktop, beating macOS QuickTime's <strong>2.97 W (<code>18.0 h</code>)</strong> by <strong>-225 mW (+1.4 h)</strong> and slashing <code>-1.05 W</code> below <code>profile=fast</code>.</dd>
+        </div>
+      </dl>
+
+      <details class="more chart-more">
+        <summary>Exact per-run measurements (median watts, rails, IRQs/s, OPP residency)</summary>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Exact benchmark measurements">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Run</th>
+                <th>Kernel</th>
+                <th>Backlight</th>
+                <th>Battery<small>median W</small></th>
+                <th>SMC Total<small>median W</small></th>
+                <th>SMC PMVC<small>SoC + disp</small></th>
+                <th>PMU PPSM<small>SoC rail</small></th>
+                <th>IRQs/s</th>
+                <th class="note">Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th>Deep sleep (180s)</th>
+                <td><code>aurora27</code></td>
+                <td>off</td>
+                <td>0.1086 W</td>
+                <td>—</td>
+                <td>—</td>
+                <td>—</td>
+                <td>—</td>
+                <td class="note">428 µAh / 5.6 mWh over 185.4s (<code>rtcwake -d /dev/rtc1</code>)</td>
+              </tr>
+              <tr>
+                <th>Deep sleep (180s)</th>
+                <td><code>main</code>+13 PRs</td>
+                <td>off</td>
+                <td class="up">0.0645 W</td>
+                <td>—</td>
+                <td>—</td>
+                <td>—</td>
+                <td>—</td>
+                <td class="note">252 µAh / 3.3 mWh over 184.5s · 10/10 coprocessors stopped · <strong>-40.6%</strong></td>
+              </tr>
+            </tbody>
+            <tbody>
+              <tr>
+                <th>Static idle (<code>bl=0</code>)</th>
+                <td><code>aurora27</code></td>
+                <td>0 / 500</td>
+                <td>1.498 W</td>
+                <td>1.498 W</td>
+                <td>0.890 W</td>
+                <td>0.731 W</td>
+                <td>1,951</td>
+                <td class="note">Panel active, Wi-Fi on, VFR on, <code>wq=07e</code></td>
+              </tr>
+              <tr>
+                <th>Static idle (<code>bl=0</code>)</th>
+                <td><code>main</code>+13 PRs</td>
+                <td>0 / 500</td>
+                <td class="up">1.294–1.306 W</td>
+                <td class="up">1.307 W</td>
+                <td class="up">0.826–0.847 W</td>
+                <td class="up">0.677–0.694 W</td>
+                <td class="up">1,307</td>
+                <td class="note">FW27 idle cache <code>state=4</code> · <strong>-200 mW (-13%)</strong>, <strong>-33% IRQs</strong></td>
+              </tr>
+              <tr>
+                <th>Static idle (<code>bl=0</code>, <code>#9066</code>)</th>
+                <td><code>+ #9057/58/66</code></td>
+                <td>0 / 500</td>
+                <td class="up">1.229 W (1.216 W <code>teo</code>)</td>
+                <td class="up">—</td>
+                <td class="up">0.763 W (0.722 W <code>teo</code>)</td>
+                <td class="up">0.626 W (0.593 W <code>teo</code>)</td>
+                <td class="up">756 / 691 <code>arch_timer</code></td>
+                <td class="note"><code>btcentauri</code> quiet-1s backoff · min <code>1.119 W</code> (<code>teo</code>), <strong>-280 mW (-19%)</strong> vs <code>aurora27</code></td>
+              </tr>
+              <tr>
+                <th>Static idle (<code>bl=100</code>, <code>#9066</code>)</th>
+                <td><code>+ #9057/58/66</code></td>
+                <td>100 / 500</td>
+                <td class="up">2.456 W</td>
+                <td class="up">—</td>
+                <td class="up">—</td>
+                <td class="up">—</td>
+                <td class="up">—</td>
+                <td class="note">min <code>2.353 W</code> (~21.7 h on 53.3 Wh), <strong>-86 mW</strong> vs <code>aurora27</code> VFR</td>
+              </tr>
+              <tr>
+                <th>DPMS-off (<code>hci0 UP</code>, 50 ms)</th>
+                <td><code>main</code>+13 PRs</td>
+                <td>DPMS off</td>
+                <td>0.497 W</td>
+                <td>—</td>
+                <td>—</td>
+                <td>0.708 W</td>
+                <td>—</td>
+                <td class="note">Baseline 20 Hz <code>btcentauri</code> BAR0 poll keeps N1 out of ASPM L1.2</td>
+              </tr>
+              <tr>
+                <th>DPMS-off (<code>hci0 UP</code>, <code>#9066</code> 1s)</th>
+                <td><code>+ #9066</code> (<code>HZ=1000</code>)</td>
+                <td>DPMS off</td>
+                <td class="up">0.347 W</td>
+                <td>—</td>
+                <td>—</td>
+                <td class="up">0.576 W</td>
+                <td>—</td>
+                <td class="note">min <code>0.270 W</code> · <strong>-150 mW</strong>, within <code>13 mW</code> of <code>hci0 DOWN</code> (<code>0.334 W</code>)</td>
+              </tr>
+              <tr>
+                <th>DPMS-off (<code>#9066</code> + <code>HZ=250</code>)</th>
+                <td><code>+ #9066</code> (<code>HZ=250</code>)</td>
+                <td>DPMS off</td>
+                <td class="up">0.300–0.306 W</td>
+                <td class="up">0.319–0.343 W</td>
+                <td class="up">0.635 W</td>
+                <td class="up">0.522 W</td>
+                <td class="up">560 <code>arch_timer</code></td>
+                <td class="note">min <strong>0.196 W</strong> (<code>teo</code>) · another <strong>-47 mW</strong> bat / <strong>-54 mW</strong> <code>PPSM</code></td>
+              </tr>
+              <tr>
+                <th>Static idle (stock VFR off)</th>
+                <td><code>aurora27</code></td>
+                <td>100 / 500</td>
+                <td>2.569 W</td>
+                <td>2.570 W</td>
+                <td>0.879 W</td>
+                <td>0.722 W</td>
+                <td>2,552</td>
+                <td class="note">DCP <code>300/s</code>, <code>arch_timer 1,441/s</code>, <code>IPI1 710/s</code></td>
+              </tr>
+              <tr>
+                <th>Static idle (VFR on)</th>
+                <td><code>aurora27</code></td>
+                <td>100 / 500</td>
+                <td>2.542 W</td>
+                <td>2.543 W</td>
+                <td>0.867 W</td>
+                <td>0.712 W</td>
+                <td>2,124</td>
+                <td class="note">DCP <code>60/s</code>, P-core wakes <code>12–34/s</code></td>
+              </tr>
+              <tr>
+                <th>Static idle (<code>balanced</code>)</th>
+                <td><code>main</code>+13 PRs</td>
+                <td>100 / 500</td>
+                <td class="up">2.505 W</td>
+                <td class="up">2.499 W</td>
+                <td class="up">0.836 W</td>
+                <td class="up">0.686 W</td>
+                <td class="up">1,327</td>
+                <td class="note">FW27 <code>state=4</code> (<code>-22 mW</code> vs <code>state=0</code>), P-core wakes <code>4–6/s</code></td>
+              </tr>
+              <tr>
+                <th>Static idle (<code>power-saver</code>)</th>
+                <td><code>main</code>+13 PRs</td>
+                <td>100 / 500</td>
+                <td class="up">2.514 W</td>
+                <td class="up">2.468 W</td>
+                <td class="up">0.844 W</td>
+                <td class="up">0.693 W</td>
+                <td class="up">1,489</td>
+                <td class="note"><code>platform-profile = low-power</code> via <code>aurora-power-modes</code></td>
+              </tr>
+            </tbody>
+            <tbody>
+              <tr>
+                <th>1080p60 SW decode</th>
+                <td><code>aurora27</code></td>
+                <td>100 / 500</td>
+                <td>5.071 W</td>
+                <td>5.066 W</td>
+                <td>3.052 W</td>
+                <td>2.500 W</td>
+                <td>5,280</td>
+                <td class="note">E-cores at 2.96 GHz 27.3%</td>
+              </tr>
+              <tr>
+                <th>1080p60 SW decode</th>
+                <td><code>main</code>+13 PRs</td>
+                <td>100 / 500</td>
+                <td>5.091 W</td>
+                <td>5.073 W</td>
+                <td>3.050 W</td>
+                <td>2.509 W</td>
+                <td>5,363</td>
+                <td class="note">E-cores capped at 1.58 GHz 26.9% via <code>#9007</code> ramp</td>
+              </tr>
+              <tr>
+                <th>1080p60 AVD default</th>
+                <td><code>aurora27</code></td>
+                <td>100 / 500</td>
+                <td>4.671 W</td>
+                <td>4.677 W</td>
+                <td>2.700 W</td>
+                <td>2.209 W</td>
+                <td>5,284</td>
+                <td class="note"><code>vo=gpu-next --hwdec=vaapi</code> (default libplacebo shaders)</td>
+              </tr>
+              <tr>
+                <th>1080p60 AVD default</th>
+                <td><code>main</code>+13 PRs</td>
+                <td>100 / 500</td>
+                <td>4.778 W</td>
+                <td>4.864 W</td>
+                <td>2.800 W</td>
+                <td>2.297 W</td>
+                <td>5,131</td>
+                <td class="note"><code>501080000.avd</code> 60.0 IRQs/s, P 99.7% @ 1.31 GHz</td>
+              </tr>
+              <tr>
+                <th>1080p60 AVD + <code>profile=fast</code></th>
+                <td><code>aurora27</code></td>
+                <td>100 / 500</td>
+                <td class="up">3.797 W</td>
+                <td class="up">3.791 W</td>
+                <td class="up">1.885 W</td>
+                <td class="up">1.543 W</td>
+                <td class="up">3,942</td>
+                <td class="note"><strong>-874 mW</strong> vs default <code>gpu-next</code>, <strong>-1.27 W</strong> vs SW decode</td>
+              </tr>
+              <tr>
+                <th>1080p60 AVD + <code>profile=fast</code></th>
+                <td><code>main</code>+13 PRs</td>
+                <td>100 / 500</td>
+                <td class="up">3.890 W</td>
+                <td class="up">3.923 W</td>
+                <td class="up">1.981 W</td>
+                <td class="up">1.625 W</td>
+                <td>—</td>
+                <td class="note"><strong>-888 mW</strong> vs default <code>gpu-next</code> (15s quick pass)</td>
+              </tr>
+              <tr>
+                <th>1080p60 AVD→DCP <code>NV12</code> direct scanout</th>
+                <td><code>+ #9101–#9103</code> + YUV DS</td>
+                <td>100 / 500</td>
+                <td class="up">2.745 W</td>
+                <td class="up">2.717 W</td>
+                <td class="up">0.888 W</td>
+                <td class="up">0.729 W</td>
+                <td class="up">2,436</td>
+                <td class="note"><code>plane-0</code> <code>NV12</code> <code>LINEAR</code> <code>BT.709</code> limited, <code>GPU PP1b = 0.0 mW</code>, <code>avd=60.0/s</code> · <strong>-225 mW vs macOS QuickTime (19.4 h)</strong></td>
+              </tr>
+              <tr>
+                <th>60 fps Vulkan (<code>vkcube</code>)</th>
+                <td><code>aurora27</code></td>
+                <td>100 / 500</td>
+                <td>3.521 W</td>
+                <td>3.535 W</td>
+                <td>1.728 W</td>
+                <td>1.416 W</td>
+                <td>3,353</td>
+                <td class="note">P 99.3% @ 1.31 GHz, E 94.8% @ 0.97 GHz</td>
+              </tr>
+              <tr>
+                <th>60 fps Vulkan (<code>vkcube</code>)</th>
+                <td><code>main</code>+13 PRs</td>
+                <td>100 / 500</td>
+                <td>3.572 W</td>
+                <td>3.538 W</td>
+                <td>1.789 W</td>
+                <td>1.472 W</td>
+                <td>3,339</td>
+                <td class="note">P 99.6% @ 1.31 GHz, E 95.1% @ 0.97 GHz</td>
+              </tr>
+            </tbody>
+            <tbody>
+              <tr>
+                <th>macOS idle (<code>bl=0.00</code>)</th>
+                <td>macOS 27.2</td>
+                <td>0.00</td>
+                <td>1.536 W</td>
+                <td>1.543 W</td>
+                <td>—</td>
+                <td>0.021 W CPU</td>
+                <td>—</td>
+                <td class="note">60s SMC accumulator (<code>dCnt=60</code>), Spotlight paused; <code>bl=0.01</code> = <code>1.604 W</code></td>
+              </tr>
+              <tr>
+                <th>macOS indoor (<code>bl=0.445</code>)</th>
+                <td>macOS 27.2</td>
+                <td>0.445</td>
+                <td>2.560 W</td>
+                <td>2.581 W</td>
+                <td>—</td>
+                <td>0.022 W CPU</td>
+                <td>—</td>
+                <td class="note">Exact matched backlight delta (<code>+1.038 W</code> vs <code>bl=0</code>; <code>bl=0.42</code> = <code>2.34 W</code>, <code>0.50</code> = <code>3.38 W</code>)</td>
+              </tr>
+              <tr>
+                <th>macOS 1080p60 QuickTime</th>
+                <td>macOS 27.2</td>
+                <td>0.445</td>
+                <td class="up">2.970 W</td>
+                <td class="up">2.956 W</td>
+                <td>—</td>
+                <td>0.081 W CPU / 0.024 W GPU</td>
+                <td>—</td>
+                <td class="note">Same <code>testsrc2</code> MP4 fullscreen muted; only <code>+375 mW</code> above desktop (direct DCP YUV overlay)</td>
+              </tr>
+              <tr>
+                <th>macOS screen-off awake</th>
+                <td>macOS 27.2</td>
+                <td>off</td>
+                <td class="up">0.239 W</td>
+                <td class="up">0.237 W</td>
+                <td>—</td>
+                <td>0.009 W CPU</td>
+                <td>—</td>
+                <td class="note"><code>pmset displaysleepnow</code> + <code>caffeinate -i</code>, Wi-Fi + BT on (3× 60s SMC windows: <code>0.237–0.247 W</code>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <!-- SECTION 2: WHAT WE FOUND OURSELVES -->
+    <section class="block" id="findings" aria-labelledby="h-findings">
+      <h2 id="h-findings">What we found live on J813 — and the PRs we sent</h2>
+      <p class="section-lead">
+        Profiling the M5 Air 13" with <code>ftrace</code>, <code>/sys/kernel/debug/dri/1/eDP-1/iomfb_v27</code>, and live MMIO/PMGR inspection turned into <strong>six upstream <code>aurora-silicon/linux</code> PRs</strong> (<a href="https://github.com/aurora-silicon/linux/pull/9057">#9057</a>, <a href="https://github.com/aurora-silicon/linux/pull/9066">#9066</a>, <a href="https://github.com/aurora-silicon/linux/pull/9101">#9101</a>, <a href="https://github.com/aurora-silicon/linux/pull/9102">#9102</a>, <a href="https://github.com/aurora-silicon/linux/pull/9103">#9103</a> merged; <a href="https://github.com/aurora-silicon/linux/pull/9058">#9058</a> approved), a zero-copy AVD→DCP <code>NV12</code> video breakthrough beating macOS QuickTime (<strong>2.75 W / 19.4 h</strong>, <code>0.0 mW</code> GPU), a complete T8142 PMGR/SIO audit, and a live M5 deep CPU-idle register investigation.
+      </p>
+
+      <div class="task-stack">
+        <article class="task-card">
+          <div class="task-head">
+            <h3>1. Upstream PR <a href="https://github.com/aurora-silicon/linux/pull/9057">#9057</a>: FW27 idle cache locked out after a notch-mode switch</h3>
+            <span class="task-meta">drivers/gpu/drm/apple/iomfb.c · MERGED (6ef1846)</span>
+          </div>
+          <p>
+            PR <a href="https://github.com/aurora-silicon/linux/pull/8935">#8935</a> enabled FW27 static-frame idle caching on <code>T8142</code> (tested on J815, noting J813 was untested). On first boot into Hyprland with the notch enabled (<code>2560×1664</code>), <code>iomfb_v27</code> stayed stuck at <strong><code>state=0</code> forever</strong>—even on a blank workspace with Waybar stopped.
+          </p>
+          <p>
+            <code>ftrace</code> on <code>*v27_idle*</code> caught the exact failure: during boot / LUKS / <code>greetd</code>, the display starts in un-notched <code>2560×1600</code> and registers idle-cache surface ID 2 at <code>mem=49151616</code> (<code>registered=1</code>). When Hyprland switches to notch-shown <code>2560×1664</code> (<code>mem=51117696</code>), firmware keeps surface ID 2 pinned to <code>2560×1600</code>—and probing <code>A352(138, 0)</code> confirmed FW 27.2 returns status <code>0</code> without emitting <code>D581</code> (<code>idle_surface_release</code>). Every idle timeout hit <code>fw_pinned &amp;&amp; !desc_matches</code> and bailed out until a DPMS off/on cycle reset DCP.
+          </p>
+          <p>
+            <strong>Fix (<a href="https://github.com/aurora-silicon/linux/pull/9057">aurora-silicon/linux#9057</a>, merged as <code>6ef1846</code>):</strong> when the active scanout descriptor or backing size changes while the current idle-cache surface ID is firmware-pinned, allocate a fresh backing GEM object and rotate to a new surface ID (<code>2 → 3 → 4 → 5</code>, bounded by <code>DCP_V27_IDLE_MAX_RETIRED</code>), keeping prior backing buffers pinned in <code>v27_idle_retired_objs[]</code> until <code>D581</code>, reset, or unbind confirms firmware release. On J813, login now enters <code>state=4</code> immediately with zero DPMS cycling and zero DART faults:
+          </p>
+          <pre class="log"><span class="dim"># Before #9057 (stuck on boot's 2560x1600 registration until DPMS off/on):</span>
+idle_cache=1 state=0 mem=49151616 host=1 fences=0 registered=1 entries=1 replays=1
+<span class="dim"># With #9057 (cold boot -> Hyprland 2560x1664 notch mode, NO DPMS cycle):</span>
+idle_cache=1 <span class="hi">state=4 mem=51117696</span> host=1 <span class="hi">fences=1 registered=1 entries=3 replays=3</span>
+<span class="dim"># After rtcwake -d /dev/rtc1 -m mem -s 8 (deep sleep wake):</span>
+idle_cache=1 <span class="hi">state=4 mem=51117696</span> host=1 <span class="hi">fences=1 registered=1 entries=4 replays=4</span></pre>
+          <p>
+            Once active at <code>2560×1664</code> (<code>state=4</code>), FW27 idle cache shaves <strong>~20–25 mW</strong> on J813's 60 Hz IPS LCD—right in line with <code>m0d16l14n1</code>'s <code>-30 ± 10 mW</code> on J815 (and explaining why it's modest on 60 Hz LCD Airs compared to ~0.6–0.8 W on 120 Hz mini-LED / 16-channel M4 Max).
+          </p>
+        </article>
+
+        <article class="task-card">
+          <div class="task-head">
+            <h3>2. Upstream PR <a href="https://github.com/aurora-silicon/linux/pull/9066">#9066</a>: <code>btcentauri</code> quiet-idle polling kept N1 out of ASPM L1.2</h3>
+            <span class="task-meta">drivers/bluetooth/btcentauri.c · MERGED (37fda895) · -150 mW</span>
+          </div>
+          <p>
+            Auditing <code>T8142</code>'s N1 wireless combo (<code>0000:01:00.x</code>) showed PCIe ASPM L1, L1.1, and L1.2 were already enabled and <code>centauri_wifi</code> backed off cleanly to a 5 s watchdog—yet <strong><code>btcentauri</code> (<code>0000:01:00.2</code>) polled BAR0 every 50 ms (20 Hz) forever</strong> even with zero Bluetooth connections and no active scan, advertising, inquiry, or discoverable/connectable mode, dragging N1 out of ASPM L1.2 twenty times per second.
+          </p>
+          <p>
+            <strong>Fix (<a href="https://github.com/aurora-silicon/linux/pull/9066">aurora-silicon/linux#9066</a>, merged as <code>37fda895</code>):</strong> replace the flat 50 ms ceiling with a four-tier <code>cen_poll_max_ms()</code> backoff: <strong>8 ms</strong> with active ACL/SCO/LE/ISO connections, <strong>50 ms</strong> during active scan/advertising/inquiry/pending HCI command/user channel, <strong>250 ms</strong> when connectable (page scan enabled), and <strong>1,000 ms</strong> in quiet powered idle. Outbound HCI commands still wake the poller immediately at 1 ms.
+          </p>
+          <div class="stat-strip">
+            <div class="stat-mini">
+              <b>-150 mW</b>
+              <span>DPMS-off <code>hci0 UP</code>: <code>0.497 → 0.347 W</code> (within <code>13 mW</code> of <code>hci0 DOWN</code>)</span>
+            </div>
+            <div class="stat-mini">
+              <b>1.22 W</b>
+              <span><code>bl=0</code> idle: <code>1.229 W</code> <code>menu</code> / <code>1.216 W</code> <code>teo</code> (min <code>1.119 W</code>)</span>
+            </div>
+            <div class="stat-mini">
+              <b>2.46 W</b>
+              <span><code>bl=100/500</code> indoor idle (min <code>2.353 W</code>, ~21.7 h)</span>
+            </div>
+          </div>
+          <pre class="log"><span class="dim"># Live J813 /sys/kernel/debug/btcentauri/status after boot &amp; quiet idle:</span>
+exec=2 ipc=2 running=1 tx_head=4 tx_consumed=4 rx_head=6 rx_consumed=6 queued=0
+idle_polls=98 <span class="hi">poll_delay_ms=1000 poll_max_ms=1000</span>
+<span class="dim"># All 4 tiers verified live on J813 (1000 -> 250 -> 50 -> 1 ms on scan/cmd; 5 LE devices discovered; s2idle + deep sleep clean)</span></pre>
+        </article>
+
+        <article class="task-card">
+          <div class="task-head">
+            <h3>3. Upstream PR <a href="https://github.com/aurora-silicon/linux/pull/9058">#9058</a>: T8142 MCC DCS dynamic power gating</h3>
+            <span class="task-meta">drivers/memory/apple/mcc.c + t8142.dtsi · Approved (ready to merge)</span>
+          </div>
+          <p>
+            M4 (<code>apple_mcc_t8132_hw</code>) already sets <code>.dcs_pg = true</code> and Axxzy's <a href="https://github.com/aurora-silicon/linux/pull/9023">#9023</a> brings per-channel DRAM Channel Subsystem (<code>DCS_CTL</code> <code>BIT(12)</code>) power gating to M4 Max (<code>T6041</code>), while <code>apple,t8142-mcc</code> was still using <code>apple_mcc_ways_off_hw</code> without <code>.dcs_pg</code>.
+          </p>
+          <p>
+            Probing live <code>J813</code> hardware uncovered a key M5 silicon change: unlike M4 / M4 Max where <code>DCS_CTL</code> sits at <code>+0x20</code>, on <code>T8142</code> offset <code>+0x20</code> reads <code>0x00000008</code> and <strong><code>DCS_CTL</code> shifted +4 bytes to <code>+0x24</code></strong> across all 8 DRAM channels (<code>0x221000024..0x221e00024</code>, stride <code>0x200000</code>). Boot firmware leaves dynamic clock gating set (<code>BIT(8)</code>) and dynamic power gating clear (<code>BIT(12)</code>): <code>0x07000100</code>.
+          </p>
+          <p>
+            <strong>Fix (<a href="https://github.com/aurora-silicon/linux/pull/9058">aurora-silicon/linux#9058</a>, approved &amp; ready to merge):</strong> add <code>apple_mcc_t8142_hw</code> (<code>.ways_off = true, .dcs_pg = true</code>), document and wire the optional <code>dcs-ctl@221000024</code> child node in <code>t8142.dtsi</code> (so older kernels ignore it and keep probing SLC allocation), and unconditionally restore boot <code>DCS_CTL</code> before firmware deep sleep in <code>apple_mcc_suspend_locked()</code> so resume re-enables <code>BIT(12)</code> cleanly on wake (17/17 arm64 KUnit + 12/12 host tests).
+          </p>
+          <pre class="log"><span class="dim"># Cold boot dmesg with #9058 on J813:</span>
+apple-mcc 220000000.memory-controller: system level cache allocation enabled on 4 planes
+apple-mcc 220000000.memory-controller: <span class="hi">DCS dynamic power gating enabled on 8 channels</span>
+<span class="dim"># All 8 channels (0x221000024..0x221e00024): boot 0x07000100 -> post-probe / s2idle / deep-sleep 0x07001100</span></pre>
+          <p>
+            <strong>Honest power delta on J813:</strong> in a same-boot DPMS-off idle A/B (10 samples / 20s), enabling <code>BIT(12)</code> on all 8 channels lowered <code>Total System Power</code> by <strong>-53 mW</strong> (<code>0.423 → 0.370 W</code>) and <code>macsmc-battery power_now</code> by <strong>-14 mW</strong> (<code>0.396 → 0.382 W</code>). Zero SErrors across 256 MiB memory stress, <code>s2idle</code>, and deep sleep.
+          </p>
+        </article>
+
+        <article class="task-card">
+          <div class="task-head">
+            <h3>4. Zero-copy AVD→DCP <code>NV12</code> direct scanout: 2.75 W (19.4 h) &amp; <code>0.0 mW</code> GPU</h3>
+            <span class="task-meta">Linux <a href="https://github.com/aurora-silicon/linux/pull/9101">#9101</a> (merged) + Wayland YUV scanout prototype · -225 mW vs macOS</span>
+          </div>
+          <p>
+            Initially, <code>mpv --vo=dmabuf-wayland --hwdec=vaapi</code> failed on stock Hyprland <code>v0.54.2</code> (which stripped Mesa's <code>external_only=1</code> YUV modifiers and blocked YUV/scaled direct scanout), forcing GPU composition (<code>4.67 W</code> default <code>gpu-next</code>, or <code>3.80 W</code> with <code>profile=fast</code>). To match QuickTime's <code>2.97 W</code>, we wired up the full zero-copy AVD → Apple DCP display pipeline end-to-end:
+          </p>
+          <p>
+            In the kernel (<a href="https://github.com/aurora-silicon/linux/pull/9101">aurora-silicon/linux#9101</a>, merged), adding <code>apple,iomfb-surfaces = &lt;1 1 1 0&gt;;</code> to <code>t8142-j813.dts</code> exposes J813's second DCP video pipe as an underlay plane (<code>plane-2</code>, <code>zpos=0</code>, parity with J815). In a companion Aquamarine + Hyprland prototype (<a href="https://github.com/niteria/aquamarine/tree/feat/drm-color-encoding-and-viewport-scaling">niteria/aquamarine</a>, <a href="https://github.com/niteria/Hyprland/tree/feat/yuv-and-scaled-direct-scanout">niteria/Hyprland</a>), we added DRM plane <code>COLOR_ENCODING</code>, primary-plane <code>SRC</code>/<code>CRTC</code> viewport scaling boxes, persistent opaque-black single-pixel letterbox detection, unmapped-OSD subsurface ignoring, and keeping renderable RGB FBOs in <code>CMonitor::resources()</code> during YUV scanout.
+          </p>
+          <div class="stat-strip">
+            <div class="stat-mini">
+              <b>2.75 W</b>
+              <span>1080p60 AVD→DCP <code>NV12</code> DS (<strong>19.4 h</strong> · beats QuickTime 2.97 W)</span>
+            </div>
+            <div class="stat-mini">
+              <b>0.0 mW</b>
+              <span><code>GPU PP1b</code> median/min/max during 60 fps playback (GPU completely off)</span>
+            </div>
+            <div class="stat-mini">
+              <b>3.80 W</b>
+              <span>Fallback without YUV DS: <code>mpv --profile=fast</code> (14.0 h vs 4.67 W default)</span>
+            </div>
+          </div>
+          <pre class="log"><span class="dim"># Live J813 /sys/kernel/debug/dri/1/state during fullscreen 1080p60 mpv --vo=dmabuf-wayland:</span>
+plane[35]: plane-0   fb=120  <span class="hi">format=NV12 (0x3231564e)  modifier=0x0 (LINEAR)  imported=yes</span>
+  <span class="hi">src-pos=1920x1080+0+0   crtc-pos=2560x1440+0+112</span>   (16:9 letterboxed on 2560x1664)
+  <span class="hi">color-encoding=ITU-R BT.709 YCbCr   color-range=YCbCr limited range</span>
+<span class="dim"># 36.1s silent battery capture at bl=100/500 (avd=60.0 IRQs/s, 0 dropped frames):</span>
+<span class="hi">bat=2.745 W (min 2.698 W, 19.4 h)   SMC=2.717 W   PMU PPSM=0.729 W   GPU PP1b=0.0 mW</span></pre>
+        </article>
+
+        <article class="task-card">
+          <div class="task-head">
+            <h3>5. Upstream PRs <a href="https://github.com/aurora-silicon/linux/pull/9102">#9102</a> &amp; <a href="https://github.com/aurora-silicon/linux/pull/9103">#9103</a>: <code>HZ=250</code> cpufreq/CLPC idle timers &amp; M5 deep-idle probe</h3>
+            <span class="task-meta">apple-soc-cpufreq.c (#9102 merged) + clpc.c (#9103 merged) + live T8142 hardware probe</span>
+          </div>
+          <p>
+            <code>ftrace</code> at <code>CONFIG_HZ=250</code> (<code>TICK_NSEC = 4 ms</code>, now Aurora's default via <code>#9071</code>) showed two idle-timer inefficiencies plus the exact boundary of M5 CPU power-gating:
+          </p>
+          <div class="pr-grid">
+            <div class="pr-item">
+              <div class="pr-top">
+                <span class="pr-id"><a href="https://github.com/aurora-silicon/linux/pull/9102">#9102</a> · <code>apple-soc-cpufreq</code> idle verify</span>
+                <span class="pr-win">-65% verify · MERGED</span>
+              </div>
+              <div class="pr-desc">Gates <code>verify_from_restore</code> so the 1 ms anti-thrash dwell only engages on rapid <code>&lt; 1 ms</code> wake bursts, arms the lazy backstop beyond one tick (<code>TICK_NSEC + 1 ms</code> = 5 ms at <code>HZ=250</code>), and skips PMP fast-die reads while parked/polling. On J813: <code>apple_soc_cpufreq_verify</code> drops <strong>-65%</strong> (<code>142–184 → 53–62/s</code>) and E-cluster park/restore churn drops <strong>-40% to -58%</strong> (<code>~108–158 → 66–71/s</code>, 0 failures across 96k+ cycles). 182/182 arm64 KUnit PASS.</div>
+            </div>
+            <div class="pr-item">
+              <div class="pr-top">
+                <span class="pr-id"><a href="https://github.com/aurora-silicon/linux/pull/9103">#9103</a> · <code>apple-clpc</code> <code>HZ≤250</code> idle arm</span>
+                <span class="pr-win">E-core debounce · MERGED</span>
+              </div>
+              <div class="pr-desc">Fixes <code>jiffies + 0</code> already-expired timer arming in <code>apple_clpc_arm_idle()</code> / <code>cpu_online()</code> at <code>HZ ≤ 250</code> via <code>max(1UL, step)</code>, and requires two consecutive busy 4 ms ticks (or <code>≥ 8 ms</code>) on low-capacity E-clusters (which already need <code>sustain ≥ 2</code> to raise any PMC floor) before waking <code>clpc-&gt;work</code>. 52/52 arm64 KUnit PASS.</div>
+            </div>
+            <div class="pr-item">
+              <div class="pr-top">
+                <span class="pr-id">T8142 deep CPU idle probe</span>
+                <span class="pr-win">needs PSCI/RVBAR</span>
+              </div>
+              <div class="pr-desc">To test why Linux M5 CPU rails idle at <code>~44–49 mW</code> vs macOS <code>9 mW</code>, we probed <code>S3_5_C15_C1_6[28:26]</code> (<code>SLEEP_M5_C1_6_PWRDN</code>) live across all 10 CPUs with <code>SYS_APL_DEEP_SLEEP=0</code>: all 10 cores survive plain <code>wfi</code> with unchanged rail draw, while touching CoreSight <code>EDPRCR</code> (<code>0x210010000</code>) at runtime SErrors/hangs the SoC. Closing that last ~40 mW requires full per-core/cluster power-gating cpuidle with context save + RVBAR warm-resume.</div>
+            </div>
+            <div class="pr-item">
+              <div class="pr-top">
+                <span class="pr-id">T8142 PMGR/SIO + <code>HZ=250</code>/<code>teo</code></span>
+                <span class="pr-win">0.300 W DPMS-off</span>
+              </div>
+              <div class="pr-desc">A 250-word live <code>/dev/mem</code> PMGR scan confirmed SIO/PMGR/<code>dcpext</code> are already hardware-gated <code>OFF</code> (0 unsynced domains). <code>CONFIG_HZ=250</code> cut <code>tick_nohz_handler</code> by <strong>-46%</strong> and dropped DPMS-off draw to <strong>0.300 W</strong> (min <strong>0.196 W</strong> on <code>teo</code>), within 61 mW of macOS <code>0.239 W</code>.</div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- SECTION 3: POWER RAIL BREAKDOWN -->
+    <section class="block" id="rails" aria-labelledby="h-rails">
+      <div class="flexhead">
+        <h2 id="h-rails">Where the power actually goes on M5 Air</h2>
+        <div class="mode" role="radiogroup" aria-label="Rail display mode">
+          <label class="is-checked"><input type="radio" name="railunit" id="rail-watts" checked>Watts</label>
+          <label><input type="radio" name="railunit" id="rail-pct">Share (%)</label>
+        </div>
+      </div>
+      <p class="section-lead">
+        Click any rail below to isolate it. On <code>J813</code>, isolating <code>bl=0</code> vs <code>bl=100/500</code> cleanly separates the <strong>1.05 W panel backlight</strong> from the <strong>SoC (<code>PMU PPSM</code>)</strong>, the rest of <strong><code>SMC PMVC</code></strong> (DRAM/display engine), and the <strong>platform floor</strong> (panel electronics, N1 Wi-Fi, NVMe, PMU conversion).
+      </p>
+
+      <div class="rail-legend" role="group" aria-label="Highlight a power rail">
+        <button class="rail-chip" data-rail="soc"><i class="swatch" style="background:var(--rail-soc)"></i>SoC <span class="code">PMU PPSM</span></button>
+        <button class="rail-chip" data-rail="pmvc"><i class="swatch" style="background:var(--rail-pmvc)"></i>PMVC other <span class="code">PMVC − PPSM</span></button>
+        <button class="rail-chip" data-rail="bl"><i class="swatch" style="background:var(--rail-bl)"></i>Backlight <span class="code">bl=100/500</span></button>
+        <button class="rail-chip" data-rail="plat"><i class="swatch" style="background:var(--rail-plat)"></i>Platform &amp; loss <span class="code">Total − PMVC − BL</span></button>
+      </div>
+      <p class="rail-readout" id="rail-readout">
+        <strong>Overview:</strong> At static indoor idle (<code>2.46 W</code> after <code>#9066</code>), over <strong>42%</strong> of the entire laptop's draw is just the <code>bl=100/500</code> backlight (<code>1.05 W</code>). The M5 SoC itself (<code>PMU PPSM</code>) idles at just <strong>0.59–0.63 W</strong> (dropping to <code>0.300 W</code> total battery draw when DPMS-off with <code>#9066</code> + <code>HZ=250</code>), rises to only <strong>0.73 W</strong> during 1080p60 AVD→DCP <code>NV12</code> direct scanout (<strong>0.0 mW GPU</strong>, <strong>2.75 W</strong> total), and reaches <strong>1.47 W</strong> during 60 fps Vulkan and <strong>1.62 W</strong> during GPU-composited <code>profile=fast</code> video.
+      </p>
+
+      <div class="chart" id="rail-chart">
+        <div class="rail-row">
+          <div class="cmp-name">
+            <strong>Static idle (<code>bl=0</code>)</strong>
+            <small>Tuned kernel · FW27 <code>state=4</code> + <code>#9066</code></small>
+          </div>
+          <div class="rail-track">
+            <div class="rail-seg" data-rail="soc" style="--a:50.9%;--c:var(--rail-soc)"><b><span class="r-g">0.63 W</span><span class="r-p">51%</span></b></div>
+            <div class="rail-seg" data-rail="pmvc" style="--a:11.1%;--c:var(--rail-pmvc)"><b><span class="r-g">0.14 W</span><span class="r-p">11%</span></b></div>
+            <div class="rail-seg is-zero" data-rail="bl" style="--a:0%;--c:var(--rail-bl)"></div>
+            <div class="rail-seg" data-rail="plat" style="--a:38.0%;--c:var(--rail-plat)"><b><span class="r-g">0.46 W</span><span class="r-p">38%</span></b></div>
+          </div>
+          <div class="rail-total">1.23 W<small>1.22 W teo</small></div>
+        </div>
+
+        <div class="rail-row">
+          <div class="cmp-name">
+            <strong>Static idle (<code>bl=100</code>)</strong>
+            <small>Tuned kernel · FW27 <code>state=4</code> + <code>#9066</code></small>
+          </div>
+          <div class="rail-track">
+            <div class="rail-seg" data-rail="soc" style="--a:25.6%;--c:var(--rail-soc)"><b><span class="r-g">0.63 W</span><span class="r-p">26%</span></b></div>
+            <div class="rail-seg" data-rail="pmvc" style="--a:5.7%;--c:var(--rail-pmvc)"><b><span class="r-g">0.14 W</span><span class="r-p">6%</span></b></div>
+            <div class="rail-seg" data-rail="bl" style="--a:42.7%;--c:var(--rail-bl)"><b><span class="r-g">1.05 W</span><span class="r-p">43%</span></b></div>
+            <div class="rail-seg" data-rail="plat" style="--a:26.0%;--c:var(--rail-plat)"><b><span class="r-g">0.64 W</span><span class="r-p">26%</span></b></div>
+          </div>
+          <div class="rail-total">2.46 W<small>~21.7 h</small></div>
+        </div>
+
+        <div class="rail-row">
+          <div class="cmp-name">
+            <strong>1080p60 AVD→DCP <code>NV12</code> DS</strong>
+            <small>Zero-copy <code>dmabuf-wayland</code> · <code>0.0 mW</code> GPU · <code>bl=100</code></small>
+          </div>
+          <div class="rail-track">
+            <div class="rail-seg" data-rail="soc" style="--a:26.8%;--c:var(--rail-soc)"><b><span class="r-g">0.73 W</span><span class="r-p">27%</span></b></div>
+            <div class="rail-seg" data-rail="pmvc" style="--a:5.9%;--c:var(--rail-pmvc)"><b><span class="r-g">0.16 W</span><span class="r-p">6%</span></b></div>
+            <div class="rail-seg" data-rail="bl" style="--a:38.6%;--c:var(--rail-bl)"><b><span class="r-g">1.05 W</span><span class="r-p">39%</span></b></div>
+            <div class="rail-seg" data-rail="plat" style="--a:28.7%;--c:var(--rail-plat)"><b><span class="r-g">0.78 W</span><span class="r-p">29%</span></b></div>
+          </div>
+          <div class="rail-total">2.72 W<small>~19.4 h</small></div>
+        </div>
+
+        <div class="rail-row">
+          <div class="cmp-name">
+            <strong>60 fps Vulkan (<code>vkcube</code>)</strong>
+            <small>Custom kernel · <code>bl=100</code></small>
+          </div>
+          <div class="rail-track">
+            <div class="rail-seg" data-rail="soc" style="--a:41.6%;--c:var(--rail-soc)"><b><span class="r-g">1.47 W</span><span class="r-p">42%</span></b></div>
+            <div class="rail-seg" data-rail="pmvc" style="--a:9.0%;--c:var(--rail-pmvc)"><b><span class="r-g">0.32 W</span><span class="r-p">9%</span></b></div>
+            <div class="rail-seg" data-rail="bl" style="--a:29.7%;--c:var(--rail-bl)"><b><span class="r-g">1.05 W</span><span class="r-p">30%</span></b></div>
+            <div class="rail-seg" data-rail="plat" style="--a:19.7%;--c:var(--rail-plat)"><b><span class="r-g">0.70 W</span><span class="r-p">20%</span></b></div>
+          </div>
+          <div class="rail-total">3.54 W<small>~15.0 h</small></div>
+        </div>
+
+        <div class="rail-row">
+          <div class="cmp-name">
+            <strong>1080p60 AVD + <code>profile=fast</code></strong>
+            <small><code>mpv --profile=fast</code> · <code>bl=100</code></small>
+          </div>
+          <div class="rail-track">
+            <div class="rail-seg" data-rail="soc" style="--a:41.4%;--c:var(--rail-soc)"><b><span class="r-g">1.62 W</span><span class="r-p">41%</span></b></div>
+            <div class="rail-seg" data-rail="pmvc" style="--a:9.1%;--c:var(--rail-pmvc)"><b><span class="r-g">0.36 W</span><span class="r-p">9%</span></b></div>
+            <div class="rail-seg" data-rail="bl" style="--a:26.8%;--c:var(--rail-bl)"><b><span class="r-g">1.05 W</span><span class="r-p">27%</span></b></div>
+            <div class="rail-seg" data-rail="plat" style="--a:22.7%;--c:var(--rail-plat)"><b><span class="r-g">0.89 W</span><span class="r-p">23%</span></b></div>
+          </div>
+          <div class="rail-total">3.92 W<small>~13.6 h</small></div>
+        </div>
+
+        <div class="rail-row">
+          <div class="cmp-name">
+            <strong>1080p60 AVD (default shaders)</strong>
+            <small><code>mpv --vo=gpu-next</code> · <code>bl=100</code></small>
+          </div>
+          <div class="rail-track">
+            <div class="rail-seg" data-rail="soc" style="--a:47.2%;--c:var(--rail-soc)"><b><span class="r-g">2.30 W</span><span class="r-p">47%</span></b></div>
+            <div class="rail-seg" data-rail="pmvc" style="--a:10.3%;--c:var(--rail-pmvc)"><b><span class="r-g">0.50 W</span><span class="r-p">10%</span></b></div>
+            <div class="rail-seg" data-rail="bl" style="--a:21.6%;--c:var(--rail-bl)"><b><span class="r-g">1.05 W</span><span class="r-p">22%</span></b></div>
+            <div class="rail-seg" data-rail="plat" style="--a:20.9%;--c:var(--rail-plat)"><b><span class="r-g">1.01 W</span><span class="r-p">21%</span></b></div>
+          </div>
+          <div class="rail-total">4.86 W<small>~11.0 h</small></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: METHODOLOGY -->
+    <section class="block" id="methodology" aria-labelledby="h-method">
+      <h2 id="h-method">How this was measured</h2>
+      <p class="section-lead">
+        Every measurement was taken unplugged on battery with zero interactive input, fixed brightness, identical NixOS userspace, and a silent Python sysfs sampler (no subprocess spawning or SSH output during capture windows).
+      </p>
+
+      <div class="method-list">
+        <details class="method" open>
+          <summary>Hardware, OS, and exact kernel commits</summary>
+          <div class="m-body">
+            <dl class="names">
+              <dt>Machine</dt>
+              <dd>Apple MacBook Air 13-inch (M5, 2026) · <code>Mac17,3</code> · <code>T8142</code> / <code>apple,j813</code> · 32 GB RAM · 1 TB SSD · 53.36 Wh full (52.77 Wh design) <code>bq40z651</code> battery (5 cycles)</dd>
+              <dt>Desktop stack</dt>
+              <dd>Aurora NixOS · Hyprland <code>v0.54.2</code> (notch mode <code>2560×1664@60</code>) · Borealis Mesa <code>27.0.0</code> (<code>6e98bc6c8765</code>) · <code>libva-v4l2request</code> AVD · <code>power-profiles-daemon</code> + <code>aurora-power-budget</code> / <code>aurora-power-modes</code> · unbound workqueues pinned to E-cores (<code>workqueue/cpumask = 07e</code>)</dd>
+              <dt>Before (Gen 8)</dt>
+              <dd>Shipping <code>7.4.0-aurora27</code> (<code>ec75a78e48849ad98960676830301ac0a168686d</code>, built Dec 29 2026)</dd>
+              <dt>After (Gen 9 + our PRs)</dt>
+              <dd><code>aurora-silicon/linux</code> <code>main</code> (<code>c6ff5eb3658284593bd03a90650d031a688476a0</code>) + 13 open/draft M5 PRs, followed by six upstream PRs (<a href="https://github.com/aurora-silicon/linux/pull/9057">#9057</a>, <a href="https://github.com/aurora-silicon/linux/pull/9066">#9066</a>, <a href="https://github.com/aurora-silicon/linux/pull/9101">#9101</a>, <a href="https://github.com/aurora-silicon/linux/pull/9102">#9102</a>, <a href="https://github.com/aurora-silicon/linux/pull/9103">#9103</a> merged; <a href="https://github.com/aurora-silicon/linux/pull/9058">#9058</a> approved) + native <code>CONFIG_HZ=250</code>. The 1080p60 zero-copy <code>NV12</code> direct-scanout run used a temporary Aquamarine + Hyprland prototype (<a href="https://github.com/niteria/aquamarine/tree/feat/drm-color-encoding-and-viewport-scaling">niteria/aquamarine</a>, <a href="https://github.com/niteria/Hyprland/tree/feat/yuv-and-scaled-direct-scanout">niteria/Hyprland</a>) on the same laptop and brightness. Verified with <code>aurora-diag check</code>: <strong>153 pass, 11 warn, 0 fail</strong>.</dd>
+            </dl>
+          </div>
+        </details>
+
+        <details class="method">
+          <summary>Sampling harness &amp; controls</summary>
+          <div class="m-body">
+            <p><strong>Static idle &amp; active workloads:</strong> Panel brightness locked directly via <code>/sys/class/backlight/apple-panel-bl/brightness</code> (<code>0</code> or <code>100</code> out of <code>500</code>, linear scale) with ambient-light daemons and keyboard backlight stopped, switched to an empty Hyprland workspace, and background sync paused (<code>SIGSTOP</code>) during each window. After a 3–6s settle period, a single Python process reads <code>/sys/class/power_supply/macsmc-battery/power_now</code> and <code>macsmc_hwmon</code> rails every 1.5s for 35–45s (printing JSON only after the window ends so Wi-Fi sees zero SSH traffic during measurement), plus before/after deltas of <code>/proc/interrupts</code>, <code>cpuidle/state*</code>, and <code>cpufreq/policy*/stats/time_in_state</code>.</p>
+            <p><strong>Video clip:</strong> Deterministic 45s 1920×1080 60 fps H.264 clip (<code>ffmpeg -f lavfi -i testsrc2=size=1920x1080:rate=60 -c:v libx264 -preset fast -pix_fmt yuv420p</code>) looped fullscreen with <code>--no-audio</code>.</p>
+            <p><strong>Deep sleep:</strong> 180-second hardware suspend via <code>rtcwake -d /dev/rtc1 -m mem -s 180</code> with <code>mem_sleep=deep</code>. Battery drain computed from <code>macsmc-battery/charge_counter</code> (1 µAh resolution ≈ 13 µWh) multiplied by mean pack voltage divided by total elapsed boot time (<code>184.5–185.4 s</code>). Because that window includes ~3.8s of awake suspend/resume transitions, steady-state sleep power is slightly lower than the reported <code>64.5 mW</code> / <code>108.6 mW</code> figures.</p>
+            <p><strong>macOS 27.2 (<code>26B123</code>) reference:</strong> Measured on the exact same M5 MacBook Air (clean minimal macOS partition, Wi-Fi + Bluetooth on, Spotlight paused via <code>mdutil -i off /</code> during capture windows and re-enabled afterward). Power was read from <code>AppleSmartBattery</code>'s 1 Hz hardware-integrated SMC accumulators (<code>AccumulatedSystemLoad</code> and <code>AccumulatedBatteryDischarge</code> over full 60-second flush windows, <code>dCnt=60</code>, zero polling jitter), cross-checked with <code>powermetrics -s cpu_power,gpu_power,ane_power</code>. Because macOS's brightness slider is perceptual rather than linear, brightness was calibrated via <code>DisplayServicesSetBrightness</code> to <code>0.445</code> so the backlight delta (<code>+1.038 W</code> above <code>bl=0.00</code>) matched Linux's <code>+1.05 W</code> at <code>bl=100/500</code> within 12 mW.</p>
+          </div>
+        </details>
+
+        <details class="method">
+          <summary>External DCP note (<code>pm_genpd_summary</code>)</summary>
+          <div class="m-body">
+            <p>On <code>T8142</code>, <code>/sys/kernel/debug/pm_genpd/pm_genpd_summary</code> lists <code>dispext0-{cpu,fe,sys}</code> and <code>dispext1-{cpu,fe,sys}</code> as <code>on</code> even with no external displays attached because the device tree marks those domains <code>apple,firmware-owned</code>. Both <code>pmp-dispext0</code>/<code>pmp-dispext1</code> are <code>off-0</code> and both external DCP mailboxes (<code>506e08000.mailbox</code>, <code>3aae08000.mailbox</code>) are <code>suspended</code>, confirming external DCP idle gating is active in hardware.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- SECTION 5: INTERACTIVE PR STACK / CHANGELOG -->
+    <section class="block" id="feed-section" aria-labelledby="h-ledger">
+      <h2 id="h-ledger">What went into the custom M5 Air kernel</h2>
+      <p class="section-lead">
+        15 power PRs merged on <code>aurora-silicon/linux</code> <code>main</code> after <code>aurora27</code> (including our <a href="https://github.com/aurora-silicon/linux/pull/9057">#9057</a>, <a href="https://github.com/aurora-silicon/linux/pull/9066">#9066</a>, <a href="https://github.com/aurora-silicon/linux/pull/9101">#9101</a>, <a href="https://github.com/aurora-silicon/linux/pull/9102">#9102</a>, and <a href="https://github.com/aurora-silicon/linux/pull/9103">#9103</a>), 14 open/draft M5-applicable PRs stacked on top (including our approved <a href="https://github.com/aurora-silicon/linux/pull/9058">#9058</a>; two stale/superseded PRs, <code>#7362</code> against the removed C CLPC shim and <code>#7470</code> conflicting with <code>#7363</code>, were skipped). Huge credit to <a href="https://axxzywastaken.github.io/aurora-feed/">Axxzy</a>, <code>sithglan</code>, <code>m0d16l14n1</code>, <code>DjDeveloperr</code>, <code>RyanTheTide</code>, <code>olivergreg</code>, and <code>Sedmio</code>.
+      </p>
+
+      <div class="ledger-tools">
+        <div class="filter-group" role="group" aria-label="Filter PR stack">
+          <button class="filter-btn active" data-filter="all" aria-pressed="true">All (32)</button>
+          <button class="filter-btn" data-filter="main" aria-pressed="false">Merged on main (15)</button>
+          <button class="filter-btn" data-filter="open" aria-pressed="false">Open PRs (8)</button>
+          <button class="filter-btn" data-filter="draft" aria-pressed="false">Draft PRs (6)</button>
+          <button class="filter-btn" data-filter="finding" aria-pressed="false">Findings (3)</button>
+        </div>
+        <input class="ledger-search" id="ledger-search" type="search" placeholder="Filter by PR, driver, author…" aria-label="Filter PR stack">
+      </div>
+
+      <div id="ledger-list">
+        <!-- Our new upstream PRs -->
+        <div class="ledger-row" data-cat="main">
+          <div><span class="pill pill-main">Merged</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">aurora-silicon/linux · niteria</span>
+            <a class="ledger-title" href="https://github.com/aurora-silicon/linux/pull/9101">#9101 · arm64: dts: apple: t8142-j813: add the overlay below the desktop</a>
+            <p class="ledger-summary">Merged. Adds <code>apple,iomfb-surfaces = &lt;1 1 1 0&gt;;</code> to <code>t8142-j813.dts</code> (parity with J815), exposing <code>plane-2</code> (<code>zpos=0</code>) underlay below the primary plane for hardware video offload.</p>
+          </div>
+          <div class="ledger-date">merged</div>
+        </div>
+        <div class="ledger-row" data-cat="main">
+          <div><span class="pill pill-main">Merged</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">aurora-silicon/linux · niteria</span>
+            <a class="ledger-title" href="https://github.com/aurora-silicon/linux/pull/9102">#9102 · cpufreq: apple-soc: gate restore dwell on bursts and avoid sub-tick verify timer</a>
+            <p class="ledger-summary">Merged. Gates 1 ms <code>verify_from_restore</code> dwell on <code>&lt; 1 ms</code> wake bursts, arms lazy verify backstop at <code>TICK_NSEC + 1 ms</code> (5 ms at <code>HZ=250</code>), and skips fast-die reads while parked/polling. Cuts <code>apple_soc_cpufreq_verify</code> by <strong>-65%</strong> and E-cluster park churn by <strong>-40–58%</strong>; 182/182 KUnit PASS.</p>
+          </div>
+          <div class="ledger-date">merged</div>
+        </div>
+        <div class="ledger-row" data-cat="main">
+          <div><span class="pill pill-main">Merged</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">aurora-silicon/linux · niteria</span>
+            <a class="ledger-title" href="https://github.com/aurora-silicon/linux/pull/9103">#9103 · soc: apple: clpc: fix HZ&lt;=250 idle timer arming and debounce E-core blips</a>
+            <p class="ledger-summary">Merged. Arms CLPC idle timers at least 1 jiffy ahead outside timer callback (fixing <code>jiffies + 0</code> at <code>HZ ≤ 250</code>) and debounces single 4 ms busy blips on low-capacity E-clusters; 52/52 KUnit PASS.</p>
+          </div>
+          <div class="ledger-date">merged</div>
+        </div>
+        <div class="ledger-row" data-cat="finding">
+          <div><span class="pill pill-finding">Prototype</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">Wayland · niteria/aquamarine + niteria/Hyprland</span>
+            <a class="ledger-title" href="#findings">Zero-copy AVD→DCP <code>NV12</code> direct scanout: 2.75 W (19.4 h), 0.0 mW GPU</a>
+            <p class="ledger-summary">Adds DRM plane <code>COLOR_ENCODING</code>, primary-plane <code>SRC</code>/<code>CRTC</code> viewport scaling, and opaque-black single-pixel letterbox scanout. Beats macOS 27.2 QuickTime (<code>2.97 W / 18.0 h</code>) by <strong>-225 mW (+1.4 h)</strong> on 1080p60 fullscreen video.</p>
+          </div>
+          <div class="ledger-date">-1.05 W</div>
+        </div>
+        <div class="ledger-row" data-cat="main">
+          <div><span class="pill pill-main">Merged</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">aurora-silicon/linux · niteria</span>
+            <a class="ledger-title" href="https://github.com/aurora-silicon/linux/pull/9057">#9057 · drm/apple: iomfb_v27: rotate idle-cache surface ID on descriptor change</a>
+            <p class="ledger-summary">Merged as <code>6ef1846</code>. Fixes FW27 idle-cache lockout after boot <code>2560×1600 →</code> notch <code>2560×1664</code> switches without DPMS cycling by rotating <code>surf_ids[0]</code> (<code>2 → 3 → 4 → 5</code>) and retaining prior pinned backing objects until <code>D581</code>/reset.</p>
+          </div>
+          <div class="ledger-date">merged</div>
+        </div>
+        <div class="ledger-row" data-cat="main">
+          <div><span class="pill pill-main">Merged</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">aurora-silicon/linux · niteria</span>
+            <a class="ledger-title" href="https://github.com/aurora-silicon/linux/pull/9066">#9066 · Bluetooth: btcentauri: back off quiet idle polling to 1 s</a>
+            <p class="ledger-summary">Merged as <code>37fda895</code>. Four-tier <code>cen_poll_max_ms()</code> (<code>8 / 50 / 250 / 1000 ms</code>) stops 20 Hz BAR0 polling from pulling N1 out of ASPM L1.2: <strong>-150 mW</strong> DPMS-off (<code>0.497 → 0.347 W</code>), <code>1.22 W</code> <code>bl=0</code>, <code>2.46 W</code> <code>bl=100</code>.</p>
+          </div>
+          <div class="ledger-date">merged</div>
+        </div>
+        <div class="ledger-row" data-cat="open">
+          <div><span class="pill pill-open">Approved</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">aurora-silicon/linux · niteria</span>
+            <a class="ledger-title" href="https://github.com/aurora-silicon/linux/pull/9058">#9058 · memory: apple: mcc: enable DCS dynamic power gating on T8142</a>
+            <p class="ledger-summary">Approved &amp; ready to merge. Enables 8-channel <code>DCS_CTL</code> (<code>+0x24</code>, <code>BIT(12)</code>) dynamic power gating on T8142 via backward-compatible <code>dcs-ctl@221000024</code> DT child; verified across cold boot, <code>s2idle</code>, and deep sleep (<code>-53 mW</code> SMC Total / <code>-14 mW</code> battery at DPMS-off idle).</p>
+          </div>
+          <div class="ledger-date">15-pr9058</div>
+        </div>
+
+        <!-- Findings -->
+        <div class="ledger-row" data-cat="finding">
+          <div><span class="pill pill-finding">Finding</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">userspace · mpv 0.42 + libva-v4l2request</span>
+            <a class="ledger-title" href="#findings"><code>mpv --profile=fast</code> saves -890 mW (-19%) on 1080p60 AVD playback</a>
+            <p class="ledger-summary">Skips heavy default libplacebo shaders on the M5 GPU (<code>4.67–4.78 W → 3.80–3.89 W</code>); also avoids <code>dmabuf-wayland</code> <code>drm_prime</code> upload failure.</p>
+          </div>
+          <div class="ledger-date">-890 mW</div>
+        </div>
+        <div class="ledger-row" data-cat="finding">
+          <div><span class="pill pill-finding">Finding</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">pmdomain · sched/timers · T8142</span>
+            <a class="ledger-title" href="#findings">T8142 PMGR/SIO audit (clean) &amp; <code>CONFIG_HZ=250</code> A/B (<code>0.300 W</code> DPMS-off)</a>
+            <p class="ledger-summary">Full 250-word PMGR scan confirmed SIO/PMGR/dcpext are already gated off in hardware; <code>CONFIG_HZ=250</code> cut <code>tick_nohz_handler</code> by 46% and dropped DPMS-off idle to <code>0.300 W</code> (min <code>0.196 W</code>).</p>
+          </div>
+          <div class="ledger-date">-47 mW</div>
+        </div>
+
+        <!-- Merged on main after aurora27 -->
+        <div class="ledger-row" data-cat="main">
+          <div><span class="pill pill-main">Main</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">aurora-silicon/linux · sithglan</span>
+            <a class="ledger-title" href="https://github.com/aurora-silicon/linux/pull/8876">#8876 · perf/t8142-n1-deep-sleep</a>
+            <p class="ledger-summary">Enables T8142 N1 Wi-Fi/BT deep-sleep power-down and clean PCIe link re-train on wake—primary driver of our <code>108.6 → 64.5 mW</code> (-40.6%) deep sleep drop.</p>
+          </div>
+          <div class="ledger-date">merged</div>
+        </div>
+        <div class="ledger-row" data-cat="main">
+          <div><span class="pill pill-main">Main</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">aurora-silicon/linux · AxxzyWasTaken</span>
+            <a class="ledger-title" href="https://github.com/aurora-silicon/linux/pull/7651">#7651 · hwmon: macsmc: 300 ms temperature TTL cache</a>
+            <p class="ledger-summary">Avoids redundant SMC mailbox round-trips when thermal zones and hwmon readers poll temperature sensors back-to-back.</p>
+          </div>
+          <div class="ledger-date">merged</div>
+        </div>
+        <div class="ledger-row" data-cat="main">
+          <div><span class="pill pill-main">Main</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">aurora-silicon/linux · aurora-silicon</span>
+            <a class="ledger-title" href="https://github.com/aurora-silicon/linux/pull/9001">#9001 · soc: apple: clpc: fleet-wide min_freq → q0 mapping</a>
+            <p class="ledger-summary">Ensures SoCs whose minimum hardware OPP sits above 25% of max_freq reach CLPC level 0 (<code>q=0</code>) at idle.</p>
+          </div>
+          <div class="ledger-date">merged</div>
+        </div>
+        <div class="ledger-row" data-cat="main">
+          <div><span class="pill pill-main">Main</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">aurora-silicon/linux · AxxzyWasTaken</span>
+            <a class="ledger-title" href="https://github.com/aurora-silicon/linux/pull/7538">#7538 · soc: apple: clpc: require 2 busy samples for Q3 lift</a>
+            <p class="ledger-summary">Prevents single-sample jitter from lifting the CLPC memory/fabric floor to Q3 during light activity.</p>
+          </div>
+          <div class="ledger-date">merged</div>
+        </div>
+        <div class="ledger-row" data-cat="main">
+          <div><span class="pill pill-main">Main</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">aurora-silicon/linux · AxxzyWasTaken</span>
+            <a class="ledger-title" href="https://github.com/aurora-silicon/linux/pull/7537">#7537 · drm/aurora: lower P-core uclamp_min floor</a>
+            <p class="ledger-summary">Stops light GPU submissions from pinning compositor/render threads onto high P-core OPPs.</p>
+          </div>
+          <div class="ledger-date">merged</div>
+        </div>
+        <div class="ledger-row" data-cat="main">
+          <div><span class="pill pill-main">Main</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">aurora-silicon/linux · olivergreg</span>
+            <a class="ledger-title" href="https://github.com/aurora-silicon/linux/pull/8990">#8990 · soc: apple: pmp-floor: weigh cluster CPU demand by frequency</a>
+            <p class="ledger-summary">Prevents idle/low-frequency E-core residency from over-reporting CPU demand to PMP floor scaling.</p>
+          </div>
+          <div class="ledger-date">merged</div>
+        </div>
+        <div class="ledger-row" data-cat="main">
+          <div><span class="pill pill-main">Main</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">aurora-silicon/linux · Sedmio</span>
+            <a class="ledger-title" href="https://github.com/aurora-silicon/linux/pull/8958">#8958 · ASoC: apple: mca: park idle Speaker Sense consumer</a>
+            <p class="ledger-summary">Parks the idle speaker-sense MCA consumer when audio is inactive.</p>
+          </div>
+          <div class="ledger-date">merged</div>
+        </div>
+        <div class="ledger-row" data-cat="main">
+          <div><span class="pill pill-main">Main</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">aurora-silicon/linux · AxxzyWasTaken</span>
+            <a class="ledger-title" href="https://github.com/aurora-silicon/linux/pull/8715">#8715 · drm/aurora: template WC stores</a>
+            <p class="ledger-summary">Reduces CPU overhead on GPU firmware command-buffer template submission.</p>
+          </div>
+          <div class="ledger-date">merged</div>
+        </div>
+        <div class="ledger-row" data-cat="main">
+          <div><span class="pill pill-main">Main</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">aurora-silicon/linux · aurora-silicon</span>
+            <a class="ledger-title" href="https://github.com/aurora-silicon/linux/pull/9031">#9031 · drm/aurora: bind spares retry</a>
+            <p class="ledger-summary">Avoids redundant VM bind retries on the Aurora Rust GPU driver.</p>
+          </div>
+          <div class="ledger-date">merged</div>
+        </div>
+        <div class="ledger-row" data-cat="main">
+          <div><span class="pill pill-main">Main</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">aurora-silicon/linux · t8142-j813.dts</span>
+            <a class="ledger-title" href="https://github.com/aurora-silicon/linux/commit/c6ff5eb3658284593bd03a90650d031a688476a0">5 s thermal idle polling on <code>t8142-j813</code></a>
+            <p class="ledger-summary">Relaxes idle thermal zone polling from 1 s to 5 s on J813, cutting background SMC wakeups.</p>
+          </div>
+          <div class="ledger-date">main</div>
+        </div>
+
+        <!-- 7 Open PRs -->
+        <div class="ledger-row" data-cat="open">
+          <div><span class="pill pill-open">Open PR</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">aurora-silicon/linux · m0d16l14n1</span>
+            <a class="ledger-title" href="https://github.com/aurora-silicon/linux/pull/8935">#8935 · drm/apple: enable v27 static-frame idle caching on T8142</a>
+            <p class="ledger-summary">Enables FW27 idle cache on M5 Air/Pro panels (~20–25 mW on J813's 60 Hz LCD; notch-switch lockout fixed without DPMS in <a href="https://github.com/aurora-silicon/linux/pull/9057">#9057</a>).</p>
+          </div>
+          <div class="ledger-date">01-pr8935</div>
+        </div>
+        <div class="ledger-row" data-cat="open">
+          <div><span class="pill pill-open">Open PR</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">aurora-silicon/linux · AxxzyWasTaken</span>
+            <a class="ledger-title" href="https://github.com/aurora-silicon/linux/pull/9015">#9015 · cpuidle: apple: set 15 µs target residency on WFI-only M4+ state 1</a>
+            <p class="ledger-summary">Fixes NOHZ tick retention on M4+/M5 WFI states; key driver of our <code>1,403 → 942/s</code> <code>arch_timer</code> drop.</p>
+          </div>
+          <div class="ledger-date">03-pr9015</div>
+        </div>
+        <div class="ledger-row" data-cat="open">
+          <div><span class="pill pill-open">Open PR</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">aurora-silicon/linux · AxxzyWasTaken</span>
+            <a class="ledger-title" href="https://github.com/aurora-silicon/linux/pull/7641">#7641 · cpufreq/cpuidle: defer P-cluster unpark past IRQ wakes &amp; WFI state0 parking</a>
+            <p class="ledger-summary">Combines cleanly with <code>#9015</code>; cuts P-core wakeups by 79% (<code>12–34 → 4–6/s</code>) and cancels <code>verify_timer</code> on park.</p>
+          </div>
+          <div class="ledger-date">13-pr7641</div>
+        </div>
+        <div class="ledger-row" data-cat="open">
+          <div><span class="pill pill-open">Open PR</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">aurora-silicon/linux · AxxzyWasTaken</span>
+            <a class="ledger-title" href="https://github.com/aurora-silicon/linux/pull/7636">#7636 · drm/apple: batch IOMFB RTKit messages via recv_message_early ring</a>
+            <p class="ledger-summary">Reduces kworker wakeups for display RTKit mailbox bursts during active frame swaps.</p>
+          </div>
+          <div class="ledger-date">04-pr7636</div>
+        </div>
+        <div class="ledger-row" data-cat="open">
+          <div><span class="pill pill-open">Open PR</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">aurora-silicon/linux · AxxzyWasTaken</span>
+            <a class="ledger-title" href="https://github.com/aurora-silicon/linux/pull/7363">#7363 · drm/aurora: gate turnaround feed boost &amp; skip E-clusters</a>
+            <p class="ledger-summary">Prevents light 60 fps GPU frames from triggering unnecessary CLPC/CPU frequency boosts.</p>
+          </div>
+          <div class="ledger-date">05-pr7363</div>
+        </div>
+        <div class="ledger-row" data-cat="open">
+          <div><span class="pill pill-open">Open PR</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">aurora-silicon/linux · AxxzyWasTaken</span>
+            <a class="ledger-title" href="https://github.com/aurora-silicon/linux/pull/9014">#9014 · hwmon: macsmc: cache electrical/fan/guard reads &amp; gate read-only set_trips</a>
+            <p class="ledger-summary">Cuts SMC mailbox traffic when monitoring power rails and skips no-op thermal trip writes.</p>
+          </div>
+          <div class="ledger-date">06-pr9014</div>
+        </div>
+        <div class="ledger-row" data-cat="open">
+          <div><span class="pill pill-open">Open PR</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">aurora-silicon/linux · RyanTheTide</span>
+            <a class="ledger-title" href="https://github.com/aurora-silicon/linux/pull/9043">#9043 · thermal: apple-pmp: cool fanless Macs earlier &amp; respond to SMC thermal sleep</a>
+            <p class="ledger-summary">Tailors PMP passive thermal policy specifically for fanless MacBook Airs.</p>
+          </div>
+          <div class="ledger-date">08-pr9043</div>
+        </div>
+
+        <!-- 6 Draft PRs -->
+        <div class="ledger-row" data-cat="draft">
+          <div><span class="pill pill-draft">Draft PR</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">aurora-silicon/linux · AxxzyWasTaken</span>
+            <a class="ledger-title" href="https://github.com/aurora-silicon/linux/pull/8883">#8883 · drm/apple: allow FW27 idle cache with hardware cursor</a>
+            <p class="ledger-summary">Allows desktop compositors with a visible hardware cursor plane to enter FW27 idle cache.</p>
+          </div>
+          <div class="ledger-date">02-pr8883</div>
+        </div>
+        <div class="ledger-row" data-cat="draft">
+          <div><span class="pill pill-draft">Draft PR</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">aurora-silicon/linux · DjDeveloperr</span>
+            <a class="ledger-title" href="https://github.com/aurora-silicon/linux/pull/8975">#8975 · drm/apple: child SIO power domains in idle check &amp; keep idle dcpext dark across sleep</a>
+            <p class="ledger-summary">Walks <code>ps_sio_cpu → ps_sio</code> on T8142 and keeps idle external DCPs dark across sleep/wake cycles.</p>
+          </div>
+          <div class="ledger-date">12-pr8975</div>
+        </div>
+        <div class="ledger-row" data-cat="draft">
+          <div><span class="pill pill-draft">Draft PR</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">aurora-silicon/linux · DjDeveloperr</span>
+            <a class="ledger-title" href="https://github.com/aurora-silicon/linux/pull/9007">#9007 · schedutil: progressive 2–8 ms busy_boost ramp</a>
+            <p class="ledger-summary">Visibly capped E-cores at 1.58 GHz instead of 2.96 GHz during software video decode on J813.</p>
+          </div>
+          <div class="ledger-date">07-pr9007</div>
+        </div>
+        <div class="ledger-row" data-cat="draft">
+          <div><span class="pill pill-draft">Draft PR</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">aurora-silicon/linux · DjDeveloperr</span>
+            <a class="ledger-title" href="https://github.com/aurora-silicon/linux/pull/8956">#8956 · drm/aurora: proactively unpin idle-VM GEM BOs</a>
+            <p class="ledger-summary">Reduces memory pressure and idle VM pinning overhead for background GPU clients.</p>
+          </div>
+          <div class="ledger-date">09-pr8956</div>
+        </div>
+        <div class="ledger-row" data-cat="draft">
+          <div><span class="pill pill-draft">Draft PR</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">aurora-silicon/linux · DjDeveloperr</span>
+            <a class="ledger-title" href="https://github.com/aurora-silicon/linux/pull/9008">#9008 · drm/apple: iomfb_v27: resolve apple,power-lut-* DT properties in D400</a>
+            <p class="ledger-summary">Resolves panel power-LUT DT properties where present in firmware/ADT (J813 ADT currently lacks <code>power-lut-data-x</code>).</p>
+          </div>
+          <div class="ledger-date">10-pr9008</div>
+        </div>
+        <div class="ledger-row" data-cat="draft">
+          <div><span class="pill pill-draft">Draft PR</span></div>
+          <div class="ledger-main">
+            <span class="ledger-repo">aurora-silicon/linux · DjDeveloperr</span>
+            <a class="ledger-title" href="https://github.com/aurora-silicon/linux/pull/8974">#8974 · soc: apple: clpc: clear PMC floor on probe, suspend, and resume</a>
+            <p class="ledger-summary">Prevents stale PMC floors from surviving boot or suspend/resume transitions.</p>
+          </div>
+          <div class="ledger-date">11-pr8974</div>
+        </div>
+      </div>
+
+      <p class="ledger-empty hidden" id="ledger-empty">No matching PRs or findings.</p>
+      <div class="ledger-foot">
+        <button class="more-btn hidden" id="ledger-more">Show all</button>
+        <span class="count-note" id="ledger-count"></span>
+      </div>
+    </section>
+
+    <footer>
+      <span>Measured Dec 29, 2026 on M5 MacBook Air 13" (<code>Mac17,3</code> / <code>T8142</code>) running Aurora NixOS.</span>
+      <div class="foot-links">
+        <a href="https://axxzywastaken.github.io/aurora-feed/">Axxzy's M4 Max battery page</a>
+        <a href="/m5-max-glimmer/">M5 Max + Glimmer</a>
+        <a href="https://github.com/aurora-silicon/linux">aurora-silicon/linux</a>
+        <a href="/">niteria.github.io</a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      /* Unit toggles */
+      function bindToggle(radioName, sectionId, activeId, cls) {
+        var sec = document.getElementById(sectionId);
+        var inputs = document.querySelectorAll('input[name="' + radioName + '"]');
+        function sync() {
+          var on = document.getElementById(activeId).checked;
+          sec.classList.toggle(cls, on);
+          inputs.forEach(function (inp) {
+            inp.parentElement.classList.toggle("is-checked", inp.checked);
+          });
+        }
+        inputs.forEach(function (inp) { inp.addEventListener("change", sync); });
+        sync();
+      }
+      bindToggle("unit", "workloads", "unit-time", "is-time");
+      bindToggle("railunit", "rails", "rail-pct", "is-pct");
+
+      /* Interactive rail highlight */
+      var railInfo = {
+        soc: "<strong>SoC (<code>PMU PPSM</code>):</strong> After <code>#9066</code>, the M5 die itself idles at just <strong>0.59–0.63 W</strong> (<code>0.593 W</code> on <code>teo</code>), rises to only <strong>0.73 W</strong> for 1080p60 AVD→DCP <code>NV12</code> direct scanout (<code>0.0 mW</code> GPU), <strong>1.47 W</strong> for continuous 60 fps Vulkan, <strong>1.62 W</strong> for GPU-composited <code>mpv --profile=fast</code>, and <strong>2.30 W</strong> when default libplacebo shaders keep the GPU busy.",
+        pmvc: "<strong>PMVC non-SoC (<code>SMC PMVC − PMU PPSM</code>):</strong> Memory subsystem, display engine, and auxiliary rails inside the PMVC domain: ~0.13–0.14 W at static idle, scaling to 0.32–0.50 W under 60 fps scanout + GPU/AVD traffic.",
+        bl: "<strong>Panel backlight (<code>bl=100/500</code>):</strong> Measured directly by comparing <code>bl=0</code> vs <code>bl=100</code> on the same static frame: <strong>1.05 W</strong>—over 42% of total indoor idle draw (<code>2.46 W</code>).",
+        plat: "<strong>Platform &amp; conversion overhead (<code>Total − PMVC − Backlight</code>):</strong> Panel TCON/electronics, N1 Wi-Fi/BT radio, NVMe SSD, and PMU conversion losses: ~0.46 W at <code>bl=0</code>, ~0.64–1.01 W under load."
+      };
+      var defaultReadout = document.getElementById("rail-readout").innerHTML;
+      var activeRail = null;
+      var railChart = document.getElementById("rail-chart");
+      var chips = Array.prototype.slice.call(document.querySelectorAll(".rail-chip"));
+      var segs = Array.prototype.slice.call(document.querySelectorAll(".rail-seg"));
+
+      function setRail(r) {
+        activeRail = (activeRail === r) ? null : r;
+        if (activeRail) {
+          railChart.setAttribute("data-active-rail", activeRail);
+          document.getElementById("rail-readout").innerHTML = railInfo[activeRail];
+        } else {
+          railChart.removeAttribute("data-active-rail");
+          document.getElementById("rail-readout").innerHTML = defaultReadout;
+        }
+        chips.forEach(function (c) { c.classList.toggle("active", c.getAttribute("data-rail") === activeRail); });
+        segs.forEach(function (s) { s.classList.toggle("is-on", s.getAttribute("data-rail") === activeRail); });
+      }
+      chips.forEach(function (c) { c.addEventListener("click", function () { setRail(c.getAttribute("data-rail")); }); });
+      segs.forEach(function (s) { s.addEventListener("click", function () { setRail(s.getAttribute("data-rail")); }); });
+
+      /* Filterable PR ledger */
+      var rows = Array.prototype.slice.call(document.querySelectorAll("#ledger-list .ledger-row"));
+      var buttons = Array.prototype.slice.call(document.querySelectorAll(".filter-btn"));
+      var searchInput = document.getElementById("ledger-search");
+      var moreBtn = document.getElementById("ledger-more");
+      var countEl = document.getElementById("ledger-count");
+      var emptyEl = document.getElementById("ledger-empty");
+      var activeFilter = "all";
+      var expanded = false;
+      var INITIAL_CAP = 12;
+
+      function applyLedger() {
+        var q = (searchInput.value || "").trim().toLowerCase();
+        var matched = 0, shown = 0;
+        var cap = (expanded || activeFilter !== "all" || q) ? rows.length : INITIAL_CAP;
+        rows.forEach(function (row) {
+          var cat = row.getAttribute("data-cat");
+          var okCat = (activeFilter === "all" || cat === activeFilter);
+          var okQ = (!q || row.textContent.toLowerCase().indexOf(q) !== -1);
+          if (okCat && okQ) {
+            matched++;
+            var show = shown < cap;
+            row.classList.toggle("hidden", !show);
+            if (show) shown++;
+          } else {
+            row.classList.add("hidden");
+          }
+        });
+        emptyEl.classList.toggle("hidden", matched > 0);
+        moreBtn.classList.toggle("hidden", shown >= matched);
+        moreBtn.textContent = "Show all " + matched;
+        countEl.textContent = "Showing " + shown + " of " + matched + " entries";
+      }
+
+      buttons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          activeFilter = btn.getAttribute("data-filter") || "all";
+          buttons.forEach(function (b) {
+            var on = b === btn;
+            b.classList.toggle("active", on);
+            b.setAttribute("aria-pressed", String(on));
+          });
+          applyLedger();
+        });
+      });
+      searchInput.addEventListener("input", applyLedger);
+      moreBtn.addEventListener("click", function () { expanded = true; applyLedger(); });
+      applyLedger();
+    })();
+  </script>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-P5EZCXRPMM"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-P5EZCXRPMM');
+        }
+      </script>
+</body>
+</html>

@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><title>Everything Was Const — Bartosz Nitka</title>
+  <meta name="description" content="Our service had two arena allocators: one per request and one for constants. The constant one turned out not to be constant.">
+  <meta name="author" content="Bartosz Nitka">
+  <link rel="canonical" href="http://niteria.github.io/posts/everything-was-const/">
+  <meta property="og:site_name" content="Bartosz Nitka">
+  <meta property="og:title" content="Everything Was Const">
+  <meta property="og:description" content="Our service had two arena allocators: one per request and one for constants. The constant one turned out not to be constant.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="http://niteria.github.io/posts/everything-was-const/">
+  <meta property="article:published_time" content="2026-07-20T04:13:49&#43;02:00">
+  <link rel="alternate" type="application/rss+xml" href="/index.xml" title="Bartosz Nitka">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23F9F9F6' stroke='%23E1E3DD' stroke-width='1.5'/%3E%3Crect x='5' y='5' width='22' height='2.2' fill='%23234678'/%3E%3Ctext x='16' y='24' text-anchor='middle' font-family='Georgia,serif' font-size='17' font-weight='600' fill='%2316181A'%3EB%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400;1,8..60,500&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/stone-monograph.min.772267e6c8a496f3160709223b235c36300a2b1c21d25c54433f22a24182296e.css" integrity="sha256-dyJn5siklvMWBwkiOyNcNjAKKxwh0lxUQz8iokGCKW4=">
+</head>
+
+<body class="is-page section-posts">
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header">
+  <div class="header-inner">
+    <div class="header-brand">
+      <a href="/" class="header-title">Bartosz Nitka</a>
+      <p class="header-subtitle">Systems, silicon, hardware repair &amp; coding agents</p>
+    </div>
+    <nav class="header-nav" aria-label="Primary navigation">
+      <ul class="header-nav-list"><li>
+            <a href="/" class="header-nav-link is-active" aria-current="page">Writing</a>
+          </li><li>
+            <a href="/pages/" class="header-nav-link">Pages</a>
+          </li><li>
+            <a href="/archives/" class="header-nav-link">Archives</a>
+          </li>
+        <li>
+          <a href="/index.xml" class="header-nav-link header-rss" title="RSS Feed" aria-label="RSS Feed">RSS</a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+  <main id="content" class="site-main">
+    <article class="editorial-article">
+  <div class="reading-column">
+
+    <header class="article-header">
+      <div class="article-meta-line">
+        <time datetime="2026-07-20">July 20, 2026</time>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>11 min read</span>
+      </div>
+
+      <h1 class="article-title">Everything Was Const</h1>
+      <ul class="tag-list" aria-label="Tags">
+        <li><a href="/tags/asan/" class="tag-link">asan</a></li>
+        <li><a href="/tags/debugging/" class="tag-link">debugging</a></li>
+        <li><a href="/tags/software-engineering/" class="tag-link">software-engineering</a></li>
+      </ul>
+    </header>
+
+    <div class="prose">
+      <aside class="clanker-note" aria-label="How this post was written">
+  <p class="clanker-note-body"><span class="clanker-note-label">How this post was written:</span> The experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See <a href="http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/">my series on working with clankers</a>.</p>
+</aside>
+
+<p>Our service had two arena allocators: one per request and one for constants.
+The constant one turned out not to be constant.</p>
+<h1 id="two-arenas">Two arenas</h1>
+<p>This is the service from <a href="http://niteria.github.io/posts/the-compiler-is-wrong/">The Compiler Is Wrong</a>.
+It used arena allocators.
+An arena is a suballocator that never frees, and its <code>malloc</code> is just a pointer increment.
+This is <a href="https://github.com/facebook/folly/blob/311c98eb62832be70d86cf949dc1e5127028b3ca/folly/Arena.h">folly&rsquo;s <code>Arena</code></a> as it was then:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-cpp" data-lang="cpp"><span class="line"><span class="cl"><span class="kt">void</span><span class="o">*</span> <span class="nf">allocate</span><span class="p">(</span><span class="n">size_t</span> <span class="n">size</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="n">size</span> <span class="o">=</span> <span class="n">roundUp</span><span class="p">(</span><span class="n">size</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">  <span class="n">bytesUsed_</span> <span class="o">+=</span> <span class="n">size</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">  <span class="k">if</span> <span class="p">(</span><span class="n">LIKELY</span><span class="p">(</span><span class="n">end_</span> <span class="o">-</span> <span class="n">ptr_</span> <span class="o">&gt;=</span> <span class="n">size</span><span class="p">))</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="c1">// Fast path: there&#39;s enough room in the current block
+</span></span></span><span class="line"><span class="cl">    <span class="kt">char</span><span class="o">*</span> <span class="n">r</span> <span class="o">=</span> <span class="n">ptr_</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="n">ptr_</span> <span class="o">+=</span> <span class="n">size</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="n">assert</span><span class="p">(</span><span class="n">isAligned</span><span class="p">(</span><span class="n">r</span><span class="p">));</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="n">r</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">  <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">  <span class="c1">// Not enough room in the current block
+</span></span></span><span class="line"><span class="cl">  <span class="kt">void</span><span class="o">*</span> <span class="n">r</span> <span class="o">=</span> <span class="n">allocateSlow</span><span class="p">(</span><span class="n">size</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">  <span class="n">assert</span><span class="p">(</span><span class="n">isAligned</span><span class="p">(</span><span class="n">r</span><span class="p">));</span>
+</span></span><span class="line"><span class="cl">  <span class="k">return</span> <span class="n">r</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kt">void</span> <span class="nf">deallocate</span><span class="p">(</span><span class="kt">void</span><span class="o">*</span> <span class="n">p</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="c1">// Deallocate? Never!
+</span></span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre></div><p>All of the memory goes back at once, when the arena itself is destroyed.</p>
+<p>We had two of them.
+One lived as long as a request.
+The other was the &ldquo;constant&rdquo; arena, for data that was built once and then only read.</p>
+<p>There are no locks in that code.
+For a constant arena that should be fine, because nothing allocates from it once it has been filled.</p>
+<h1 id="random-corruption">Random corruption</h1>
+<p>The crashes were absolutely random memory corruption.
+The stack traces had nothing in common.</p>
+<p>This was more than ten years ago, so part of what follows is me reconstructing how I would have gone about it.
+I think I ran the service with a single thread, and it didn&rsquo;t crash.
+I think we could already build with ASAN by then, and ASAN found nothing.
+That made it most perplexing.</p>
+<p>It took a lot of undirected experiments.
+They left me with vague intuitions and a better understanding of the codebase.
+Then, outside work, came a sudden flash that made all the observations make sense.</p>
+<h1 id="the-tables-were-const">The tables were const</h1>
+<p>As I remember it, the team used <code>const</code> as much as it could.
+The constant tables were <code>const</code>, and the code that read them could not change them.
+It didn&rsquo;t change them.
+It changed the arena they lived in.</p>
+<p>I can&rsquo;t tell you the exact line any more.
+It was either a copy of a value fetched from a map, or a key constructed for a lookup.
+The copy is enough to show the mechanism:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-cpp" data-lang="cpp"><span class="line"><span class="cl"><span class="k">typedef</span> <span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="p">,</span> <span class="n">StlAllocator</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span> <span class="o">&gt;</span> <span class="n">Ints</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="k">typedef</span> <span class="n">std</span><span class="o">::</span><span class="n">map</span><span class="o">&lt;</span><span class="kt">int</span><span class="p">,</span> <span class="n">Ints</span><span class="p">,</span> <span class="n">std</span><span class="o">::</span><span class="n">less</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">                 <span class="n">StlAllocator</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">pair</span><span class="o">&lt;</span><span class="k">const</span> <span class="kt">int</span><span class="p">,</span> <span class="n">Ints</span><span class="o">&gt;</span> <span class="o">&gt;</span> <span class="o">&gt;</span> <span class="n">Table</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1">// A request looks a list up in the constant table and adds it up.
+</span></span></span><span class="line"><span class="cl"><span class="kt">long</span> <span class="nf">request</span><span class="p">(</span><span class="k">const</span> <span class="n">Table</span><span class="o">&amp;</span> <span class="n">table</span><span class="p">,</span> <span class="kt">int</span> <span class="n">key</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="k">const</span> <span class="n">Ints</span> <span class="n">ints</span> <span class="o">=</span> <span class="n">table</span><span class="p">.</span><span class="n">find</span><span class="p">(</span><span class="n">key</span><span class="p">)</span><span class="o">-&gt;</span><span class="n">second</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">  <span class="kt">long</span> <span class="n">sum</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">  <span class="k">for</span> <span class="p">(</span><span class="n">size_t</span> <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="n">ints</span><span class="p">.</span><span class="n">size</span><span class="p">();</span> <span class="n">i</span><span class="o">++</span><span class="p">)</span> <span class="n">sum</span> <span class="o">+=</span> <span class="n">ints</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+</span></span><span class="line"><span class="cl">  <span class="k">return</span> <span class="n">sum</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre></div><p><code>table</code> is a const reference, <code>find</code> is a const member function and <code>ints</code> is a const local.
+Nothing here can change the table, and nothing does.
+But <code>ints</code> is a copy, a copy needs memory, and a copy of a container asks the allocator of the original for it.
+The allocator is a pointer to the arena, and constness stops at that pointer.</p>
+<p>I don&rsquo;t have the original code.
+I had a clanker write the smallest complete program with that shape: a table in an arena, built by one thread at startup, then read by requests on several threads.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-cpp" data-lang="cpp"><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;atomic&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;cstdio&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;cstdlib&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;map&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;memory&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;thread&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;vector&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1">// Like folly::Arena: allocating is a pointer increment, nothing is freed,
+</span></span></span><span class="line"><span class="cl"><span class="c1">// and there are no locks.
+</span></span></span><span class="line"><span class="cl"><span class="k">struct</span> <span class="nc">Arena</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="kt">char</span><span class="o">*</span> <span class="n">ptr_</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">  <span class="n">std</span><span class="o">::</span><span class="n">atomic</span><span class="o">&lt;</span><span class="kt">long</span><span class="o">&gt;</span> <span class="n">calls</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">  <span class="k">explicit</span> <span class="nf">Arena</span><span class="p">(</span><span class="n">size_t</span> <span class="n">size</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">      <span class="o">:</span> <span class="n">ptr_</span><span class="p">(</span><span class="k">static_cast</span><span class="o">&lt;</span><span class="kt">char</span><span class="o">*&gt;</span><span class="p">(</span><span class="n">malloc</span><span class="p">(</span><span class="n">size</span><span class="p">))),</span> <span class="n">calls</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span> <span class="p">{}</span>
+</span></span><span class="line"><span class="cl">  <span class="kt">void</span><span class="o">*</span> <span class="nf">allocate</span><span class="p">(</span><span class="n">size_t</span> <span class="n">size</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="n">calls</span><span class="o">++</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">char</span><span class="o">*</span> <span class="n">r</span> <span class="o">=</span> <span class="n">ptr_</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="n">ptr_</span> <span class="o">+=</span> <span class="p">(</span><span class="n">size</span> <span class="o">+</span> <span class="mi">15</span><span class="p">)</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">size_t</span><span class="p">(</span><span class="mi">15</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="n">r</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">  <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="p">};</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1">// Like folly::StlAllocator: lets a standard container allocate from an arena.
+</span></span></span><span class="line"><span class="cl"><span class="k">template</span> <span class="o">&lt;</span><span class="k">class</span> <span class="nc">T</span><span class="o">&gt;</span>
+</span></span><span class="line"><span class="cl"><span class="k">struct</span> <span class="nc">StlAllocator</span> <span class="o">:</span> <span class="n">std</span><span class="o">::</span><span class="n">allocator</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="n">Arena</span><span class="o">*</span> <span class="n">alloc_</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">  <span class="k">explicit</span> <span class="nf">StlAllocator</span><span class="p">(</span><span class="n">Arena</span><span class="o">*</span> <span class="n">a</span><span class="p">)</span> <span class="o">:</span> <span class="n">alloc_</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="p">{}</span>
+</span></span><span class="line"><span class="cl">  <span class="k">template</span> <span class="o">&lt;</span><span class="k">class</span> <span class="nc">U</span><span class="o">&gt;</span> <span class="n">StlAllocator</span><span class="p">(</span><span class="k">const</span> <span class="n">StlAllocator</span><span class="o">&lt;</span><span class="n">U</span><span class="o">&gt;&amp;</span> <span class="n">o</span><span class="p">)</span> <span class="o">:</span> <span class="n">alloc_</span><span class="p">(</span><span class="n">o</span><span class="p">.</span><span class="n">alloc_</span><span class="p">)</span> <span class="p">{}</span>
+</span></span><span class="line"><span class="cl">  <span class="k">template</span> <span class="o">&lt;</span><span class="k">class</span> <span class="nc">U</span><span class="o">&gt;</span> <span class="k">struct</span> <span class="nc">rebind</span> <span class="p">{</span> <span class="k">typedef</span> <span class="n">StlAllocator</span><span class="o">&lt;</span><span class="n">U</span><span class="o">&gt;</span> <span class="n">other</span><span class="p">;</span> <span class="p">};</span>
+</span></span><span class="line"><span class="cl">  <span class="n">T</span><span class="o">*</span> <span class="nf">allocate</span><span class="p">(</span><span class="n">size_t</span> <span class="n">n</span><span class="p">,</span> <span class="k">const</span> <span class="kt">void</span><span class="o">*</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="k">static_cast</span><span class="o">&lt;</span><span class="n">T</span><span class="o">*&gt;</span><span class="p">(</span><span class="n">alloc_</span><span class="o">-&gt;</span><span class="n">allocate</span><span class="p">(</span><span class="n">n</span> <span class="o">*</span> <span class="k">sizeof</span><span class="p">(</span><span class="n">T</span><span class="p">)));</span>
+</span></span><span class="line"><span class="cl">  <span class="p">}</span>
+</span></span><span class="line"><span class="cl">  <span class="kt">void</span> <span class="nf">deallocate</span><span class="p">(</span><span class="n">T</span><span class="o">*</span><span class="p">,</span> <span class="n">size_t</span><span class="p">)</span> <span class="p">{}</span>  <span class="c1">// Deallocate? Never!
+</span></span></span><span class="line"><span class="cl"><span class="p">};</span>
+</span></span><span class="line"><span class="cl"><span class="k">template</span> <span class="o">&lt;</span><span class="k">class</span> <span class="nc">T</span><span class="p">,</span> <span class="k">class</span> <span class="nc">U</span><span class="o">&gt;</span>
+</span></span><span class="line"><span class="cl"><span class="kt">bool</span> <span class="k">operator</span><span class="o">==</span><span class="p">(</span><span class="k">const</span> <span class="n">StlAllocator</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;&amp;</span> <span class="n">a</span><span class="p">,</span> <span class="k">const</span> <span class="n">StlAllocator</span><span class="o">&lt;</span><span class="n">U</span><span class="o">&gt;&amp;</span> <span class="n">b</span><span class="p">)</span> <span class="p">{</span> <span class="k">return</span> <span class="n">a</span><span class="p">.</span><span class="n">alloc_</span> <span class="o">==</span> <span class="n">b</span><span class="p">.</span><span class="n">alloc_</span><span class="p">;</span> <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="k">template</span> <span class="o">&lt;</span><span class="k">class</span> <span class="nc">T</span><span class="p">,</span> <span class="k">class</span> <span class="nc">U</span><span class="o">&gt;</span>
+</span></span><span class="line"><span class="cl"><span class="kt">bool</span> <span class="k">operator</span><span class="o">!=</span><span class="p">(</span><span class="k">const</span> <span class="n">StlAllocator</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;&amp;</span> <span class="n">a</span><span class="p">,</span> <span class="k">const</span> <span class="n">StlAllocator</span><span class="o">&lt;</span><span class="n">U</span><span class="o">&gt;&amp;</span> <span class="n">b</span><span class="p">)</span> <span class="p">{</span> <span class="k">return</span> <span class="n">a</span><span class="p">.</span><span class="n">alloc_</span> <span class="o">!=</span> <span class="n">b</span><span class="p">.</span><span class="n">alloc_</span><span class="p">;</span> <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">typedef</span> <span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="p">,</span> <span class="n">StlAllocator</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span> <span class="o">&gt;</span> <span class="n">Ints</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="k">typedef</span> <span class="n">std</span><span class="o">::</span><span class="n">map</span><span class="o">&lt;</span><span class="kt">int</span><span class="p">,</span> <span class="n">Ints</span><span class="p">,</span> <span class="n">std</span><span class="o">::</span><span class="n">less</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">                 <span class="n">StlAllocator</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">pair</span><span class="o">&lt;</span><span class="k">const</span> <span class="kt">int</span><span class="p">,</span> <span class="n">Ints</span><span class="o">&gt;</span> <span class="o">&gt;</span> <span class="o">&gt;</span> <span class="n">Table</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1">// A request looks a list up in the constant table and adds it up.
+</span></span></span><span class="line"><span class="cl"><span class="kt">long</span> <span class="nf">request</span><span class="p">(</span><span class="k">const</span> <span class="n">Table</span><span class="o">&amp;</span> <span class="n">table</span><span class="p">,</span> <span class="kt">int</span> <span class="n">key</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="k">const</span> <span class="n">Ints</span> <span class="n">ints</span> <span class="o">=</span> <span class="n">table</span><span class="p">.</span><span class="n">find</span><span class="p">(</span><span class="n">key</span><span class="p">)</span><span class="o">-&gt;</span><span class="n">second</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">  <span class="kt">long</span> <span class="n">sum</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">  <span class="k">for</span> <span class="p">(</span><span class="n">size_t</span> <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="n">ints</span><span class="p">.</span><span class="n">size</span><span class="p">();</span> <span class="n">i</span><span class="o">++</span><span class="p">)</span> <span class="n">sum</span> <span class="o">+=</span> <span class="n">ints</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+</span></span><span class="line"><span class="cl">  <span class="k">return</span> <span class="n">sum</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kt">int</span> <span class="nf">main</span><span class="p">(</span><span class="kt">int</span> <span class="n">argc</span><span class="p">,</span> <span class="kt">char</span><span class="o">**</span> <span class="n">argv</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="kt">int</span> <span class="n">nthreads</span> <span class="o">=</span> <span class="n">argc</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="o">?</span> <span class="n">atoi</span><span class="p">(</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="o">:</span> <span class="mi">1</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">  <span class="n">Arena</span> <span class="n">constants</span><span class="p">(</span><span class="mi">256</span> <span class="o">&lt;&lt;</span> <span class="mi">20</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">  <span class="c1">// Startup: one thread builds the table. After that it is only used as const.
+</span></span></span><span class="line"><span class="cl">  <span class="n">Table</span> <span class="n">building</span><span class="p">((</span><span class="n">std</span><span class="o">::</span><span class="n">less</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="p">()),</span>
+</span></span><span class="line"><span class="cl">                 <span class="n">StlAllocator</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">pair</span><span class="o">&lt;</span><span class="k">const</span> <span class="kt">int</span><span class="p">,</span> <span class="n">Ints</span><span class="o">&gt;</span> <span class="o">&gt;</span><span class="p">(</span><span class="o">&amp;</span><span class="n">constants</span><span class="p">));</span>
+</span></span><span class="line"><span class="cl">  <span class="k">for</span> <span class="p">(</span><span class="kt">int</span> <span class="n">key</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span> <span class="n">key</span> <span class="o">&lt;</span> <span class="mi">100</span><span class="p">;</span> <span class="n">key</span><span class="o">++</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="n">building</span><span class="p">.</span><span class="n">insert</span><span class="p">(</span>
+</span></span><span class="line"><span class="cl">        <span class="n">std</span><span class="o">::</span><span class="n">make_pair</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">Ints</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">StlAllocator</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="p">(</span><span class="o">&amp;</span><span class="n">constants</span><span class="p">))));</span>
+</span></span><span class="line"><span class="cl">  <span class="k">const</span> <span class="n">Table</span><span class="o">&amp;</span> <span class="n">table</span> <span class="o">=</span> <span class="n">building</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">  <span class="kt">long</span> <span class="n">atStartup</span> <span class="o">=</span> <span class="n">constants</span><span class="p">.</span><span class="n">calls</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">  <span class="c1">// Requests: the list stored under `key` is eight times `key`.
+</span></span></span><span class="line"><span class="cl">  <span class="n">std</span><span class="o">::</span><span class="n">atomic</span><span class="o">&lt;</span><span class="kt">long</span><span class="o">&gt;</span> <span class="n">wrong</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">  <span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kr">thread</span><span class="o">&gt;</span> <span class="n">threads</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">  <span class="k">for</span> <span class="p">(</span><span class="kt">int</span> <span class="n">t</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span> <span class="n">t</span> <span class="o">&lt;</span> <span class="n">nthreads</span><span class="p">;</span> <span class="n">t</span><span class="o">++</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="n">threads</span><span class="p">.</span><span class="n">emplace_back</span><span class="p">([</span><span class="o">&amp;</span><span class="n">table</span><span class="p">,</span> <span class="o">&amp;</span><span class="n">wrong</span><span class="p">]</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">      <span class="k">for</span> <span class="p">(</span><span class="kt">int</span> <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="mi">1000000</span><span class="p">;</span> <span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">        <span class="k">if</span> <span class="p">(</span><span class="n">request</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">i</span> <span class="o">%</span> <span class="mi">100</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">8</span> <span class="o">*</span> <span class="p">(</span><span class="n">i</span> <span class="o">%</span> <span class="mi">100</span><span class="p">))</span> <span class="n">wrong</span><span class="o">++</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">});</span>
+</span></span><span class="line"><span class="cl">  <span class="k">for</span> <span class="p">(</span><span class="n">size_t</span> <span class="n">t</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span> <span class="n">t</span> <span class="o">&lt;</span> <span class="n">threads</span><span class="p">.</span><span class="n">size</span><span class="p">();</span> <span class="n">t</span><span class="o">++</span><span class="p">)</span> <span class="n">threads</span><span class="p">[</span><span class="n">t</span><span class="p">].</span><span class="n">join</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">  <span class="n">printf</span><span class="p">(</span><span class="s">&#34;allocations at startup:  %ld</span><span class="se">\n</span><span class="s">&#34;</span><span class="p">,</span> <span class="n">atStartup</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">  <span class="n">printf</span><span class="p">(</span><span class="s">&#34;allocations by requests: %ld</span><span class="se">\n</span><span class="s">&#34;</span><span class="p">,</span> <span class="n">constants</span><span class="p">.</span><span class="n">calls</span> <span class="o">-</span> <span class="n">atStartup</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">  <span class="n">printf</span><span class="p">(</span><span class="s">&#34;wrong answers:           %ld</span><span class="se">\n</span><span class="s">&#34;</span><span class="p">,</span> <span class="n">wrong</span><span class="p">.</span><span class="n">load</span><span class="p">());</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre></div><pre tabindex="0"><code>$ g++ -std=c++11 -O2 -pthread const_map.cpp
+$ ./a.out 1
+allocations at startup:  200
+allocations by requests: 1000000
+wrong answers:           0
+$ ./a.out 4
+allocations at startup:  200
+allocations by requests: 4000000
+wrong answers:           47114
+</code></pre><p>With one thread, a million requests take a million allocations out of the constant arena and every answer is right.
+That is my single-threaded run without crashes.</p>
+<p>With four threads the arena hands the same memory to two requests at once, and one of them adds up the other&rsquo;s list.
+The number of wrong answers is different on every run: 47,114, then 33,089, then 55,640.
+In this program the damage is a wrong sum.
+In a service full of pointers it is a crash somewhere else, later.</p>
+<p>C++ was different then, so I also built it with GCC 4.8.5, the compiler from the previous post.
+It behaves the same.</p>
+<p>The copy doesn&rsquo;t even have to look like one:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-cpp" data-lang="cpp"><span class="line"><span class="cl"><span class="k">for</span> <span class="p">(</span><span class="k">const</span> <span class="n">std</span><span class="o">::</span><span class="n">pair</span><span class="o">&lt;</span><span class="kt">int</span><span class="p">,</span> <span class="n">Ints</span><span class="o">&gt;&amp;</span> <span class="nl">entry</span> <span class="p">:</span> <span class="n">table</span><span class="p">)</span> <span class="n">sum</span> <span class="o">+=</span> <span class="n">entry</span><span class="p">.</span><span class="n">second</span><span class="p">.</span><span class="n">size</span><span class="p">();</span>
+</span></span></code></pre></div><p>The elements of the map are <code>std::pair&lt;const int, Ints&gt;</code>.
+This loop asks for <code>std::pair&lt;int, Ints&gt;</code>, so every element is converted, and the conversion copies the list: one allocation from the constant arena for each entry on each pass.
+Today&rsquo;s GCC warns about that line with <code>-Wall</code>.
+GCC 4.8.5 compiles it without a word.</p>
+<h1 id="the-fix">The fix</h1>
+<p>We forced those copies onto the right allocator.
+In the program above that is one line: the copy is told which arena to use.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-cpp" data-lang="cpp"><span class="line"><span class="cl"><span class="kt">long</span> <span class="nf">request</span><span class="p">(</span><span class="k">const</span> <span class="n">Table</span><span class="o">&amp;</span> <span class="n">table</span><span class="p">,</span> <span class="kt">int</span> <span class="n">key</span><span class="p">,</span> <span class="n">Arena</span><span class="o">*</span> <span class="n">requestArena</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="k">const</span> <span class="n">Ints</span> <span class="n">ints</span><span class="p">(</span><span class="n">table</span><span class="p">.</span><span class="n">find</span><span class="p">(</span><span class="n">key</span><span class="p">)</span><span class="o">-&gt;</span><span class="n">second</span><span class="p">,</span> <span class="n">StlAllocator</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="p">(</span><span class="n">requestArena</span><span class="p">));</span>
+</span></span></code></pre></div><pre tabindex="0"><code>$ ./a.out 4
+allocations at startup:  200
+allocations by requests: 0
+wrong answers:           0
+</code></pre><p>The counter only watches the constant arena, and here every thread has an arena of its own standing in for the per-request one.</p>
+<p>C++11 also has a hook for choosing the allocator of a copy, <code>select_on_container_copy_construction</code>.
+Its default is the allocator of the original, and I don&rsquo;t remember whether we touched it.
+The <code>std::pmr</code> containers that came with C++17 made the other choice: a copy gets the default memory resource, not the arena of the original.</p>
+<h1 id="what-asan-cant-see">What ASAN can&rsquo;t see</h1>
+<p>ASAN is awesome.
+ASAN is why C++ is bearable.
+AddressSanitizer arrived in <a href="https://gcc.gnu.org/gcc-4.8/changes.html">GCC 4.8</a>, and it had nothing to say about any of this.
+Built with <code>-fsanitize=address</code>, the unfixed program still gets a few answers wrong on most runs, and ASAN reports nothing.</p>
+<p>ASAN isn&rsquo;t very useful with suballocators.
+It knows which memory is valid because it sees every <code>malloc</code> and <code>free</code>.
+An arena takes one big block from <code>malloc</code> and hands out pieces of it on its own.
+To ASAN the whole block is a single valid allocation, so whatever goes wrong inside it looks fine.
+Nothing is ever freed either, so there is no use after free to catch.</p>
+<p>The simplest case is a write that runs off the end of one object and into the next:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-cpp" data-lang="cpp"><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;cstdio&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;cstdlib&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;cstring&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;sanitizer/asan_interface.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">struct</span> <span class="nc">Arena</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="kt">char</span><span class="o">*</span> <span class="n">block_</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">  <span class="kt">char</span><span class="o">*</span> <span class="n">ptr_</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">  <span class="k">explicit</span> <span class="nf">Arena</span><span class="p">(</span><span class="n">size_t</span> <span class="n">size</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">      <span class="o">:</span> <span class="n">block_</span><span class="p">(</span><span class="k">static_cast</span><span class="o">&lt;</span><span class="kt">char</span><span class="o">*&gt;</span><span class="p">(</span><span class="n">malloc</span><span class="p">(</span><span class="n">size</span><span class="p">))),</span> <span class="n">ptr_</span><span class="p">(</span><span class="n">block_</span><span class="p">)</span> <span class="p">{}</span>
+</span></span><span class="line"><span class="cl">  <span class="o">~</span><span class="n">Arena</span><span class="p">()</span> <span class="p">{</span> <span class="n">free</span><span class="p">(</span><span class="n">block_</span><span class="p">);</span> <span class="p">}</span>
+</span></span><span class="line"><span class="cl">  <span class="kt">void</span><span class="o">*</span> <span class="nf">allocate</span><span class="p">(</span><span class="n">size_t</span> <span class="n">size</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">char</span><span class="o">*</span> <span class="n">r</span> <span class="o">=</span> <span class="n">ptr_</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="n">ptr_</span> <span class="o">+=</span> <span class="p">(</span><span class="n">size</span> <span class="o">+</span> <span class="mi">15</span><span class="p">)</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">size_t</span><span class="p">(</span><span class="mi">15</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl"><span class="cp">#ifdef REDZONES
+</span></span></span><span class="line"><span class="cl">    <span class="n">ptr_</span> <span class="o">+=</span> <span class="mi">16</span><span class="p">;</span>  <span class="c1">// a gap after the object, off limits to everyone
+</span></span></span><span class="line"><span class="cl">    <span class="n">ASAN_POISON_MEMORY_REGION</span><span class="p">(</span><span class="n">r</span> <span class="o">+</span> <span class="n">size</span><span class="p">,</span> <span class="n">ptr_</span> <span class="o">-</span> <span class="p">(</span><span class="n">r</span> <span class="o">+</span> <span class="n">size</span><span class="p">));</span>
+</span></span><span class="line"><span class="cl"><span class="cp">#endif
+</span></span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="n">r</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">  <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="p">};</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kt">int</span> <span class="nf">main</span><span class="p">()</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="n">Arena</span> <span class="n">arena</span><span class="p">(</span><span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="mi">20</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">  <span class="kt">char</span><span class="o">*</span> <span class="n">name</span> <span class="o">=</span> <span class="k">static_cast</span><span class="o">&lt;</span><span class="kt">char</span><span class="o">*&gt;</span><span class="p">(</span><span class="n">arena</span><span class="p">.</span><span class="n">allocate</span><span class="p">(</span><span class="mi">16</span><span class="p">));</span>
+</span></span><span class="line"><span class="cl">  <span class="kt">long</span><span class="o">*</span> <span class="n">balance</span> <span class="o">=</span> <span class="k">static_cast</span><span class="o">&lt;</span><span class="kt">long</span><span class="o">*&gt;</span><span class="p">(</span><span class="n">arena</span><span class="p">.</span><span class="n">allocate</span><span class="p">(</span><span class="k">sizeof</span><span class="p">(</span><span class="kt">long</span><span class="p">)));</span>
+</span></span><span class="line"><span class="cl">  <span class="o">*</span><span class="n">balance</span> <span class="o">=</span> <span class="mi">100</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">  <span class="n">memset</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="sc">&#39;A&#39;</span><span class="p">,</span> <span class="mi">24</span><span class="p">);</span>  <span class="c1">// 8 bytes too many
+</span></span></span><span class="line"><span class="cl">  <span class="n">printf</span><span class="p">(</span><span class="s">&#34;balance = %ld</span><span class="se">\n</span><span class="s">&#34;</span><span class="p">,</span> <span class="o">*</span><span class="n">balance</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">  <span class="k">return</span> <span class="mi">0</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre></div><pre tabindex="0"><code>$ g++ -g -fsanitize=address redzone.cpp &amp;&amp; ./a.out
+balance = 4702111234474983745
+</code></pre><p>The <code>memset</code> writes 8 bytes too many, <code>balance</code> is garbage, and ASAN has nothing to say.</p>
+<h1 id="redzones">Redzones</h1>
+<p>But you can plug in and help ASAN help you.
+ASAN lets a program mark memory as off limits by hand, with <code>ASAN_POISON_MEMORY_REGION</code> from <code>&lt;sanitizer/asan_interface.h&gt;</code>.
+An arena can leave a gap after every object it hands out and poison it.
+That gap is a redzone.
+In the example above it is the two lines under <code>#ifdef REDZONES</code>.</p>
+<figure class="editorial-figure is-diagram" style="--fig-width: 640px;">
+  <div class="editorial-figure-frame"><img src="/static/redzones/redzones.svg" alt="Three rows of arena memory: an overflow without redzones, the same overflow with redzones, and two requests that were handed the same address." loading="lazy" decoding="async" /></div>
+</figure>
+
+<p>With them, the same overflow is an error at the line that caused it:</p>
+<pre tabindex="0"><code>$ g++ -g -fsanitize=address -DREDZONES redzone.cpp &amp;&amp; ./a.out
+==1211949==ERROR: AddressSanitizer: use-after-poison on address 0x7bb859add810
+WRITE of size 24 at 0x7bb859add810 thread T0
+    #0 0x7fb85b11e6e9 in memset
+    #1 0x558a3f0922fb in main redzone.cpp:28
+</code></pre><p>The macro compiles to nothing when ASAN is off.</p>
+<p>Redzones also catch the bug from this post, some of the time.
+When two requests are handed the same address and ask for different sizes, the redzone of the smaller object ends up inside the bigger one.
+The request that owns the bigger one writes there, and ASAN stops it.</p>
+<p>I took the unfixed program, gave its lists different lengths, added the same two lines to its arena and ran it with four threads:</p>
+<pre tabindex="0"><code>==1200332==ERROR: AddressSanitizer: use-after-poison on address 0x7bae74557a50
+WRITE of size 4 at 0x7bae74557a50 thread T2
+    #3 std::vector&lt;int, StlAllocator&lt;int&gt; &gt;::vector(std::vector&lt;int, StlAllocator&lt;int&gt; &gt; const&amp;)
+    #4 request(std::map&lt;...&gt; const&amp;, int)
+0x7bae74557a50 is located 1409616 bytes inside of 268435456-byte region
+allocated by thread T0 here:
+    #0 malloc
+    #1 Arena::Arena(unsigned long)
+    #2 main
+</code></pre><p>A request is writing into the block that <code>main</code> allocated for the constant arena.
+That report points at the bug.</p>
+<p>It is not deterministic, because it takes a collision between two requests that ask for different sizes.
+This program collides thousands of times per run, and it stopped like this in twelve runs out of twelve.
+With all the lists the same length it stopped in none of twelve: the two redzones line up, and nobody steps on anything.</p>
+<h1 id="the-other-sanitizer">The other sanitizer</h1>
+<p>ThreadSanitizer arrived in the same GCC 4.8, and it sees the cause where redzones see the damage.
+On the first program it points at the two lines of <code>allocate</code> that touch <code>ptr_</code>, and at the copy that led there:</p>
+<pre tabindex="0"><code>$ g++ -std=c++11 -O1 -g -pthread -fsanitize=thread const_map.cpp &amp;&amp; ./a.out 4
+WARNING: ThreadSanitizer: data race
+  Read of size 8 by thread T2:
+    #0 Arena::allocate(unsigned long) const_map.cpp:18
+    #6 std::vector&lt;int, StlAllocator&lt;int&gt; &gt;::vector(std::vector&lt;int, StlAllocator&lt;int&gt; &gt; const&amp;)
+    #7 request(std::map&lt;...&gt; const&amp;, int) const_map.cpp:47
+  Previous write of size 8 by thread T1:
+    #0 Arena::allocate(unsigned long) const_map.cpp:19
+    #6 std::vector&lt;int, StlAllocator&lt;int&gt; &gt;::vector(std::vector&lt;int, StlAllocator&lt;int&gt; &gt; const&amp;)
+    #7 request(std::map&lt;...&gt; const&amp;, int) const_map.cpp:47
+</code></pre><h1 id="a-draft-i-never-merged">A draft I never merged</h1>
+<p>I wrote redzones for <code>folly::Arena</code> at the time.
+It stayed a draft in our code review tool, and I used it for debugging.
+I never pushed to merge it.</p>
+<p>Redzones cost memory, a gap after every object, and I think that is why.
+<code>folly::Arena</code> also wasn&rsquo;t my team&rsquo;s core responsibility, and maybe I wasn&rsquo;t brave enough to change that code for everyone.
+And the code that needed it was dying.
+It was the interpreter for FXL, the language our rules were written in, and FXL was about to be replaced with Haskell.
+We were already migrating the service to <a href="https://github.com/facebook/Haxl">Haxl</a>.
+There the nursery of the garbage collector takes the place of the arena, and the runtime is strong.</p>
+<p>As far as I can tell, folly&rsquo;s <code>Arena</code> still has no such hooks today.</p>
+<h1 id="if-you-implement-a-suballocator">If you implement a suballocator</h1>
+<p>Consider redzoning support.
+It is a few lines in the allocator, and it decides whether ASAN can see anything that lives inside it.</p>
+    </div>
+    <nav class="article-pager" aria-label="Adjacent posts">
+      <div class="pager-slot pager-prev">
+        <span class="pager-label">&larr; Previous</span>
+        <a href="/posts/the-compiler-is-wrong/" class="pager-title">The Compiler Is Wrong</a>
+      </div>
+      <div class="pager-slot pager-next">
+        <span class="pager-label">Next &rarr;</span>
+        <a href="/posts/what-would-you-do-if-you-werent-afraid/" class="pager-title">What Would You Do if You Weren&#39;t Afraid?</a>
+      </div>
+    </nav>
+  </div>
+</article>
+
+  </main>
+  <footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-colophon">
+      <p class="footer-copyright">&copy; Bartosz Nitka</p>
+      <p class="footer-note">Systems, silicon, hardware repair &amp; coding agents</p>
+    </div>
+    <nav class="footer-nav" aria-label="Footer navigation">
+      <ul class="footer-nav-list">
+        <li><a href="/archives/">Archives</a></li>
+        <li><a href="/series/">Series</a></li>
+        <li><a href="/tags/">Tags</a></li>
+        <li><a href="https://github.com/niteria" rel="me noopener">GitHub</a></li>
+        <li><a href="/index.xml">RSS</a></li>
+      </ul>
+    </nav>
+  </div>
+</footer>
+
+  
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-P5EZCXRPMM"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-P5EZCXRPMM');
+        }
+      </script>
+
+</body>
+</html>

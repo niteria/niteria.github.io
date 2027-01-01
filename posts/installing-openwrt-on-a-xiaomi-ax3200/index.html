@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><title>Installing OpenWrt on a Xiaomi AX3200 — Bartosz Nitka</title>
+  <meta name="description" content="Installing OpenWrt on my Xiaomi AX3200 began with a lie. Before I could write a firmware image, I had to persuade the router that it was negotiating a mesh with another Xiaomi …">
+  <meta name="author" content="Bartosz Nitka">
+  <link rel="canonical" href="http://niteria.github.io/posts/installing-openwrt-on-a-xiaomi-ax3200/">
+  <meta property="og:site_name" content="Bartosz Nitka">
+  <meta property="og:title" content="Installing OpenWrt on a Xiaomi AX3200">
+  <meta property="og:description" content="Installing OpenWrt on my Xiaomi AX3200 began with a lie. Before I could write a firmware image, I had to persuade the router that it was negotiating a mesh with another Xiaomi …">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="http://niteria.github.io/posts/installing-openwrt-on-a-xiaomi-ax3200/">
+  <meta property="article:published_time" content="2026-08-03T04:13:49&#43;02:00">
+  <link rel="alternate" type="application/rss+xml" href="/index.xml" title="Bartosz Nitka">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23F9F9F6' stroke='%23E1E3DD' stroke-width='1.5'/%3E%3Crect x='5' y='5' width='22' height='2.2' fill='%23234678'/%3E%3Ctext x='16' y='24' text-anchor='middle' font-family='Georgia,serif' font-size='17' font-weight='600' fill='%2316181A'%3EB%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400;1,8..60,500&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/stone-monograph.min.772267e6c8a496f3160709223b235c36300a2b1c21d25c54433f22a24182296e.css" integrity="sha256-dyJn5siklvMWBwkiOyNcNjAKKxwh0lxUQz8iokGCKW4=">
+</head>
+
+<body class="is-page section-posts">
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header">
+  <div class="header-inner">
+    <div class="header-brand">
+      <a href="/" class="header-title">Bartosz Nitka</a>
+      <p class="header-subtitle">Systems, silicon, hardware repair &amp; coding agents</p>
+    </div>
+    <nav class="header-nav" aria-label="Primary navigation">
+      <ul class="header-nav-list"><li>
+            <a href="/" class="header-nav-link is-active" aria-current="page">Writing</a>
+          </li><li>
+            <a href="/pages/" class="header-nav-link">Pages</a>
+          </li><li>
+            <a href="/archives/" class="header-nav-link">Archives</a>
+          </li>
+        <li>
+          <a href="/index.xml" class="header-nav-link header-rss" title="RSS Feed" aria-label="RSS Feed">RSS</a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+  <main id="content" class="site-main">
+    <article class="editorial-article">
+  <div class="reading-column">
+
+    <header class="article-header">
+      <div class="article-meta-line">
+        <time datetime="2026-08-03">August 3, 2026</time>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>5 min read</span>
+      </div>
+
+      <h1 class="article-title">Installing OpenWrt on a Xiaomi AX3200</h1>
+      <ul class="tag-list" aria-label="Tags">
+        <li><a href="/tags/openwrt/" class="tag-link">openwrt</a></li>
+        <li><a href="/tags/reverse-engineering/" class="tag-link">reverse-engineering</a></li>
+        <li><a href="/tags/networking/" class="tag-link">networking</a></li>
+      </ul>
+    </header>
+
+    <div class="prose">
+      <aside class="clanker-note" aria-label="How this post was written">
+  <p class="clanker-note-body"><span class="clanker-note-label">How this post was written:</span> The experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See <a href="http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/">my series on working with clankers</a>.</p>
+</aside>
+
+<p>Installing OpenWrt on my Xiaomi AX3200 began with a lie.</p>
+<p>Before I could write a firmware image, I had to persuade the router that it was negotiating a mesh with another Xiaomi router.
+That unlocked a special network mode, which unlocked command injection, which unlocked Telnet and SSH, which finally made replacing the operating system possible.</p>
+<p>The flash took seconds.
+Getting safely to the flash command was the project.</p>
+<h1 id="a-supported-but-locked-router">A supported but locked router</h1>
+<p>In June 2025 I bought an international Xiaomi Router AX3200 (<code>RB01</code>, MediaTek <code>mt7622</code>).
+<a href="https://openwrt.org/toh/xiaomi/ax3200">OpenWrt supports the AX3200</a> through the same target as the closely related Redmi Router AX6S.
+That is why the factory image has <code>xiaomi_redmi-router-ax6s</code> in its filename (<code>openwrt-24.10.1-mediatek-mt7622-xiaomi_redmi-router-ax6s-factory.bin</code>) even when the case says AX3200.</p>
+<p>Hardware support did not imply an installation button in Xiaomi&rsquo;s web interface.
+The stock system exposed no normal administrative shell and would not accept an unsigned OpenWrt image.</p>
+<p>The available route chained together <a href="https://forum.openwrt.org/t/adding-openwrt-support-for-xiaomi-redmi-router-ax6s-xiaomi-router-ax3200/111085">community discoveries about Xiaomi&rsquo;s own firmware</a>.</p>
+<h1 id="pretending-to-be-a-mesh-node">Pretending to be a mesh node</h1>
+<p>The original unlock procedure used two routers.
+A reset second router connected in the right topology could make the first enter mesh-controller mode, reported as <code>netmode 4</code>.
+That state exposed a vulnerable LuCI endpoint.</p>
+<p>I used <a href="https://gist.github.com/jmceleney/33c626a33960ac8a1764614cf57420cd"><code>jmceleney</code>&rsquo;s Python script</a> (<code>xiaomi-enable-mesh-telnet.py</code>), which replayed the necessary side of the mesh negotiation instead.
+It posed as the missing mesh node and convinced one physical AX3200 to become the controller.</p>
+<p>After logging into Xiaomi&rsquo;s web UI, I confirmed <code>netmode 4</code> through an authenticated request.
+The next requests abused command injection in the system-time endpoint to set persistent <code>bdata</code> flags (<code>telnet_en</code>, <code>ssh_en</code> and <code>uart_en</code> to <code>1</code>).</p>
+<p>The procedure temporarily wrote a marker to a flash partition and rebooted the router between stages.
+It was not a friendly supported unlock.
+A wired connection was essential because the intermediate state could disrupt Wi-Fi.</p>
+<p>Xiaomi&rsquo;s stock root password could then be derived deterministically from the device serial number with <code>unlock_pwd.py</code>.
+That produced a real root shell on the router I owned.
+Owner access existed, but Xiaomi made it an exercise in reproducing its own internal credential derivation.</p>
+<h1 id="xmir-patcher">XMiR-Patcher</h1>
+<p>I used <a href="https://github.com/openwrt-xiaomi/xmir-patcher">XMiR-Patcher</a> for the dangerous part.</p>
+<p>It did considerably more than copy a binary to flash.
+The tool connected over SSH, inspected the MTD layout, device tree, kernel command line, bootloader and NVRAM data, parsed the OpenWrt FIT image and verified that the <code>xiaomi,redmi-router-ax6s</code> target matched the detected <code>RB01</code> hardware.</p>
+<p>The modern factory image contains a 298 KiB UBI-aware loader (<code>ARM64 OpenWrt Linux-u-boot</code>, UBI offset <code>0x80000</code>) ahead of the 11,520 KiB rootfs.
+Xiaomi&rsquo;s vendor U-Boot cannot boot UBI directly, so it first loads a mainline U-Boot image, which then finds and verifies the OpenWrt kernel and root filesystem.</p>
+<p>XMiR-Patcher recognized the router&rsquo;s dual-firmware layout, assembled the 12,032 KiB firmware image, erased and wrote the <code>firmware</code> MTD region at <code>0x002C0000</code>, checked the MD5 of what it wrote, activated firmware slot <code>0</code> and rebooted.</p>
+<p>The router came back as OpenWrt 24.10.1 (<code>r28597-0425664679</code>).</p>
+<h1 id="one-successful-boot-is-not-enough">One successful boot is not enough</h1>
+<p>Xiaomi&rsquo;s bootloader tracks failed starts and can fall back between firmware slots.
+Seeing an OpenWrt shell once did not prove that the tenth reboot would still select it.</p>
+<p>I updated the U-Boot environment to lock in slot <code>0</code>, mark the boot successful and neutralize the fallback retry counters:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sh" data-lang="sh"><span class="line"><span class="cl">fw_setenv boot_fw1 <span class="s2">&#34;run boot_rd_img;bootm&#34;</span>
+</span></span><span class="line"><span class="cl">fw_setenv flag_try_sys1_failed <span class="m">8</span>
+</span></span><span class="line"><span class="cl">fw_setenv flag_try_sys2_failed <span class="m">8</span>
+</span></span><span class="line"><span class="cl">fw_setenv flag_boot_rootfs <span class="m">0</span>
+</span></span><span class="line"><span class="cl">fw_setenv flag_boot_success <span class="m">1</span>
+</span></span><span class="line"><span class="cl">fw_setenv flag_last_success <span class="m">1</span>
+</span></span></code></pre></div><p>The community instructions describe this as preventing an apparent brick after reboot.
+More precisely, it prevents Xiaomi&rsquo;s fallback logic from undoing an otherwise successful installation.</p>
+<p>XMiR-Patcher backed up several critical partitions during validation (<code>bl_uboot</code>, <code>Nvram</code>, <code>Bdata</code> and <code>Preloader</code>), though a safer repeat should explicitly archive a complete MTD dump—especially factory radio calibration and original firmware slots—before writing anything.</p>
+<h1 id="becoming-the-actual-router">Becoming the actual router</h1>
+<p>The successful flash was not the end of the story.
+It was the point at which the AX3200 became ordinary infrastructure.</p>
+<p>That same evening I migrated nineteen static DHCP leases into OpenWrt&rsquo;s UCI configuration (<code>uci add dhcp host</code>) and <code>dnsmasq</code> with a short <code>ash</code> script.
+The router became the local source of names and addresses rather than an appliance configured around Xiaomi&rsquo;s assumptions.</p>
+<p>In July 2025 I installed <a href="https://github.com/lynxthecat/adblock-lean"><code>adblock-lean</code></a>.
+The first run processed 278,676 raw entries from HaGeZi&rsquo;s <code>tif.mini</code> and <code>pro</code> lists in fourteen seconds, produced a 1.61 MiB compressed <code>dnsmasq</code> blocklist with 230,950 active entries and passed checks for both ad blocking and ordinary DNS resolution.</p>
+<p>In August 2025 I <a href="https://tailscale.com/kb/1019/subnets">added Tailscale</a>.
+The AX3200 advertised the home LAN as <a href="http://niteria.github.io/posts/from-nix-shells-to-a-private-home-cloud/">a subnet route</a>, joined the Tailscale interface to the LAN firewall zone and exposed <code>dnsmasq</code> on it.
+With Tailscale Split DNS pointing my private <code>.test</code> domain at the router, remote machines got the same local hostnames and ad blocking as machines inside the house.</p>
+<p>This is the practical payoff of alternative firmware.
+The router was not liberated merely because a shell prompt said OpenWrt.
+It was liberated because months later it was still doing increasingly useful work using standard, inspectable components.</p>
+<h1 id="the-exploit-becomes-maintenance">The exploit becomes maintenance</h1>
+<p>There is an uncomfortable contrast in this installation.</p>
+<p>The vendor path required impersonating a mesh node, exploiting an authenticated command injection bug, modifying hidden flags and deriving a root password from a serial number.
+The resulting community firmware offered documented configuration, normal package management, SSH, reproducible images and years of public maintenance.</p>
+<p>The security-sensitive path was the one required to leave the locked system.
+The boring path began after I had escaped it.</p>
+<p>That does not make every OpenWrt installation safe.
+Writing the wrong image, losing power during an erase, destroying calibration data or mishandling boot variables can still ruin the device.</p>
+<p>It also means that the router&rsquo;s useful life no longer depends on Xiaomi deciding which features, updates and access methods remain available for this model.</p>
+    </div>
+    <nav class="article-pager" aria-label="Adjacent posts">
+      <div class="pager-slot pager-prev">
+        <span class="pager-label">&larr; Previous</span>
+        <a href="/posts/xiaomi-air-purifier-local-control-and-filter-drm/" class="pager-title">Local Control and Filter DRM in a Xiaomi Air Purifier</a>
+      </div>
+      <div class="pager-slot pager-next">
+        <span class="pager-label">Next &rarr;</span>
+        <a href="/posts/taking-back-a-niimbot-label-printer/" class="pager-title">Taking Back a Niimbot Label Printer</a>
+      </div>
+    </nav>
+  </div>
+</article>
+
+  </main>
+  <footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-colophon">
+      <p class="footer-copyright">&copy; Bartosz Nitka</p>
+      <p class="footer-note">Systems, silicon, hardware repair &amp; coding agents</p>
+    </div>
+    <nav class="footer-nav" aria-label="Footer navigation">
+      <ul class="footer-nav-list">
+        <li><a href="/archives/">Archives</a></li>
+        <li><a href="/series/">Series</a></li>
+        <li><a href="/tags/">Tags</a></li>
+        <li><a href="https://github.com/niteria" rel="me noopener">GitHub</a></li>
+        <li><a href="/index.xml">RSS</a></li>
+      </ul>
+    </nav>
+  </div>
+</footer>
+
+  
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-P5EZCXRPMM"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-P5EZCXRPMM');
+        }
+      </script>
+
+</body>
+</html>

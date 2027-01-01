@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><title>Repairing a Broken Multimeter — Bartosz Nitka</title>
+  <meta name="description" content="In December 2017 my multimeter broke. It no longer measured resistance correctly. For low resistances, the numbers looked alright, but with bigger resistances, the value didn’t go …">
+  <meta name="author" content="Bartosz Nitka">
+  <link rel="canonical" href="http://niteria.github.io/posts/repairing-a-broken-multimeter/">
+  <meta property="og:site_name" content="Bartosz Nitka">
+  <meta property="og:title" content="Repairing a Broken Multimeter">
+  <meta property="og:description" content="In December 2017 my multimeter broke. It no longer measured resistance correctly. For low resistances, the numbers looked alright, but with bigger resistances, the value didn’t go …">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="http://niteria.github.io/posts/repairing-a-broken-multimeter/">
+  <meta property="article:published_time" content="2020-03-12T15:32:21&#43;01:00">
+  <link rel="alternate" type="application/rss+xml" href="/index.xml" title="Bartosz Nitka">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23F9F9F6' stroke='%23E1E3DD' stroke-width='1.5'/%3E%3Crect x='5' y='5' width='22' height='2.2' fill='%23234678'/%3E%3Ctext x='16' y='24' text-anchor='middle' font-family='Georgia,serif' font-size='17' font-weight='600' fill='%2316181A'%3EB%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400;1,8..60,500&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/stone-monograph.min.772267e6c8a496f3160709223b235c36300a2b1c21d25c54433f22a24182296e.css" integrity="sha256-dyJn5siklvMWBwkiOyNcNjAKKxwh0lxUQz8iokGCKW4=">
+</head>
+
+<body class="is-page section-posts">
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header">
+  <div class="header-inner">
+    <div class="header-brand">
+      <a href="/" class="header-title">Bartosz Nitka</a>
+      <p class="header-subtitle">Systems, silicon, hardware repair &amp; coding agents</p>
+    </div>
+    <nav class="header-nav" aria-label="Primary navigation">
+      <ul class="header-nav-list"><li>
+            <a href="/" class="header-nav-link is-active" aria-current="page">Writing</a>
+          </li><li>
+            <a href="/pages/" class="header-nav-link">Pages</a>
+          </li><li>
+            <a href="/archives/" class="header-nav-link">Archives</a>
+          </li>
+        <li>
+          <a href="/index.xml" class="header-nav-link header-rss" title="RSS Feed" aria-label="RSS Feed">RSS</a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+  <main id="content" class="site-main">
+    <article class="editorial-article">
+  <div class="reading-column">
+
+    <header class="article-header">
+      <div class="article-meta-line">
+        <time datetime="2020-03-12">March 12, 2020</time>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>7 min read</span>
+      </div>
+
+      <h1 class="article-title">Repairing a Broken Multimeter</h1>
+      <ul class="tag-list" aria-label="Tags">
+        <li><a href="/tags/electronics/" class="tag-link">electronics</a></li>
+        <li><a href="/tags/fighting-entropy/" class="tag-link">fighting-entropy</a></li>
+      </ul>
+    </header>
+
+    <div class="prose">
+      <p>In December 2017 my multimeter broke.
+It no longer measured resistance correctly.
+For low resistances, the numbers looked alright, but with bigger resistances, the value didn&rsquo;t go higher than about <code>40kΩ</code>.
+I only had one multimeter, so I didn&rsquo;t have anything to compare against, so how did I determine that it&rsquo;s broken for sure?</p>
+<p>It seemed to measure <code>1kΩ</code> accurately, so I used Ohm&rsquo;s Law and connected 10 of the <code>1kΩ</code> resistors in series.
+It read about <code>7kΩ</code>. Uh, oh.</p>
+<p>I ordered a new one, same model.
+I complained to my friends on Facebook and got some pity likes.
+I didn&rsquo;t know much about electronics, so I accepted that the old one is broken and only trusted the new one.
+Until it broke as well. In a similar way.</p>
+<p>How did I break it?
+To be honest, I don&rsquo;t know.
+I assume it was a user error.
+If I had to guess I either tried to measure the resistance on a powered circuit or tried to measure current with the red lead still in the Voltage/Resistance socket.</p>
+<p>Last year I asked Santa for a different multimeter as I was tired of buying them myself.
+After learning some more electronics theory I decided to take a look and try to fix it.</p>
+<h1 id="the-patient">The patient</h1>
+<p>I had two patients with similar, but not the same symptoms.
+One of them topped up resistance measurements at <code>40kΩ</code> and another at <code>5kΩ</code>.
+They are the same <a href="https://www.amazon.co.uk/Proster-Multimeter-VC97-Capacitance-Resistance/dp/B00EYYJQOO">Proster VC97 Digital Multimeter</a>.</p>
+<figure class="editorial-figure is-percent-width" style="--fig-width: 30%;">
+  <div class="editorial-figure-frame"><a href="/static/VC97/proster-vc97.jpg"><img src="/static/VC97/proster-vc97.jpg" alt="Proster VC97 Multimeter" loading="lazy" decoding="async" /></a></div>
+  <figcaption class="editorial-figcaption"><span class="editorial-figcaption-title">Proster VC97 Multimeter</span></figcaption>
+</figure>
+
+<h1 id="sanity-checks">Sanity checks</h1>
+<p>I wanted to try some easy things before diving deep and trying to understand the root cause.</p>
+<p>Here&rsquo;s what I tried:</p>
+<ul>
+<li>replaced the batteries with fresh ones</li>
+<li>checked the fuses with a continuity check</li>
+<li>inspected the board visually, for signs of fried components or shorts</li>
+<li>cleaned the board with isopropyl alcohol in case some residue was creating shorts</li>
+<li>checked the resistors if they match the values on the package</li>
+</ul>
+<p>None of it helped.</p>
+<h1 id="deep-dive">Deep dive</h1>
+<p>It was time to understand how the device is supposed to work and figure out why it doesn&rsquo;t.</p>
+<p><figure class="editorial-figure is-percent-width" style="--fig-width: 60%;">
+  <div class="editorial-figure-frame"><a href="/static/VC97/board-back.jpg"><img src="/static/VC97/board-back.jpg" alt="Back board" loading="lazy" decoding="async" /></a></div>
+  <figcaption class="editorial-figcaption"><span class="editorial-figcaption-title">Back board</span></figcaption>
+</figure>
+
+<figure class="editorial-figure is-percent-width" style="--fig-width: 60%;">
+  <div class="editorial-figure-frame"><a href="/static/VC97/board-front-with-dial-and-lcd.jpg"><img src="/static/VC97/board-front-with-dial-and-lcd.jpg" alt="Front board with the dial and LCD" loading="lazy" decoding="async" /></a></div>
+  <figcaption class="editorial-figcaption"><span class="editorial-figcaption-title">Front board with the dial and LCD</span></figcaption>
+</figure>
+
+<figure class="editorial-figure is-percent-width" style="--fig-width: 60%;">
+  <div class="editorial-figure-frame"><a href="/static/VC97/board-front-with-dial.jpg"><img src="/static/VC97/board-front-with-dial.jpg" alt="Front board with the dial" loading="lazy" decoding="async" /></a></div>
+  <figcaption class="editorial-figcaption"><span class="editorial-figcaption-title">Front board with the dial</span></figcaption>
+</figure>
+
+<figure class="editorial-figure is-percent-width" style="--fig-width: 60%;">
+  <div class="editorial-figure-frame"><a href="/static/VC97/board-front.jpg"><img src="/static/VC97/board-front.jpg" alt="Front board" loading="lazy" decoding="async" /></a></div>
+  <figcaption class="editorial-figcaption"><span class="editorial-figcaption-title">Front board</span></figcaption>
+</figure>
+</p>
+<p>I looked at the board and recognized most of the elements: smd resistors, smd capacitors, through-hole resistors, fuses, smd potentiometers.
+There were some I didn&rsquo;t immediately recognize.
+It took me some googling to figure out that <code>MZ5</code> is a PTC (Positive Temperature Coefficient) thermistor.
+<figure class="editorial-figure is-percent-width" style="--fig-width: 60%;">
+  <div class="editorial-figure-frame"><a href="/static/VC97/mz5.jpg"><img src="/static/VC97/mz5.jpg" alt="MZ5" loading="lazy" decoding="async" /></a></div>
+  <figcaption class="editorial-figcaption"><span class="editorial-figcaption-title">MZ5</span></figcaption>
+</figure>
+</p>
+<p>What didn&rsquo;t look good was that at the top of the board there was 100-pin IC hidden under a thick layer of opaque epoxy.
+The board had 2 layers of copper and multiple vias, so it was feasible, but a bit tedious to try to trace the connections.</p>
+<figure class="editorial-figure is-percent-width" style="--fig-width: 60%;">
+  <div class="editorial-figure-frame"><a href="/static/VC97/ic-closeup.jpg"><img src="/static/VC97/ic-closeup.jpg" alt="Mysterious IC" loading="lazy" decoding="async" /></a></div>
+  <figcaption class="editorial-figcaption"><span class="editorial-figcaption-title">Mysterious IC</span></figcaption>
+</figure>
+
+<p>After some googling, I found a schematic for a VC97.</p>
+<figure class="editorial-figure">
+  <div class="editorial-figure-frame"><a href="/static/VC97/Victor-VC97-multimeter-schema-vc97-circuit-fs97aa-lp1.gif"><img src="/static/VC97/Victor-VC97-multimeter-schema-vc97-circuit-fs97aa-lp1.gif" alt="VC97 Schematic" loading="lazy" decoding="async" /></a></div>
+  <figcaption class="editorial-figcaption"><span class="editorial-figcaption-title">VC97 Schematic</span></figcaption>
+</figure>
+
+<p>I&rsquo;m aware that there are multiple VC97 multimeters:</p>
+<ul>
+<li><a href="https://www.amazon.com/Victor-Digital-Multimeter-Digits-Counts/dp/B00PA8I3A6">Victor Digital Multimeter VC97</a></li>
+<li><a href="https://www.amazon.com/AideTek-VC97-Multimeter-Capacitor-Frequency/dp/B008GTEZPI">AideTek VC97+ Digital Auto Range Multimeter</a></li>
+<li><a href="https://www.amazon.com/Sinometer-VC97-Multimeter-Thermometer-Resolution/dp/B01M0RA7QM">Sinometer VC97 Auto Ranging True RMS Digital Multimeter</a></li>
+<li><a href="https://www.amazon.com/Proster-Multimeter-Capacitance-Resistance-Transistor/dp/B00EYYJQOO">Proster Digital Multimeter</a> - mine</li>
+<li><a href="https://www.amazon.co.uk/NKTECH-Temperature-Capacitance-Thermometer-Screwdriver/dp/B0759V4VL4">NKTECH VICI VC97 LCD Digital Multimeter</a></li>
+</ul>
+<p>I figured out that the schematic isn&rsquo;t exactly for my model, as mine has 2 <code>MZ5</code> PTC thermistors and is powered from <code>3V</code> instead of <code>9V</code>, but it looked close enough.
+I had a 100-pin IC, a similar set of measurements, <code>4MHz</code> clock, the same number of pins for the LCD and a lot of the pins agreed with connected resistors.
+Based on the file name of the schematic I assume it&rsquo;s for the Victor Digital Multimeter VC97 model.</p>
+<p>I tried to figure out how it works on my own and a lot of it made sense, but I needed to know what the IC does.
+The IC on the schematic is <code>FS9711.LP1</code>.</p>
+<p>I googled for the IC datasheet, but I didn&rsquo;t get an exact match. <a href="https://www.alldatasheet.com/view.jsp?Searchword=FS9711">There&rsquo;s a few IC&rsquo;s matching the prefix.</a>
+My multimeter has 4,000 counts, so that narrows it down to 4 of them on the list.
+It turns out that the <code>-PCE</code> suffix demarks a “Pb free package”, so that&rsquo;s only 2 ICs: <code>FS9721-LP1</code> and <code>FS9721-LP3</code>.</p>
+<p>I started reading the <code>FS9721-LP3</code> <a href="/static/VC97/FS9721-LP3.pdf">datasheet</a>.
+I understood that <code>MEA1</code>, <code>MEA2</code>, <code>MEA3</code>, <code>MEA4</code> pins select the function.
+I familiarised myself with all the pin functions and started marking out pins related to resistance measurements.
+<code>Section 10</code> describes how the function is selected and what the bit patterns are.
+I wanted to confirm that I have at least a compatible IC, so I set my multimeter to Ohm meter and read out the pin values with another multimeter using a continuity check.
+<code>0011</code> is what I read. <code>1101</code> is what the IC wanted for resistance measurement.
+Not my chip then.
+<figure class="editorial-figure">
+  <div class="editorial-figure-frame"><a href="/static/VC97/lp3-measurement-mode.png"><img src="/static/VC97/lp3-measurement-mode.png" alt="FS9721-LP3 measurement modes" loading="lazy" decoding="async" /></a></div>
+  <figcaption class="editorial-figcaption"><span class="editorial-figcaption-title">FS9721-LP3 measurement modes</span></figcaption>
+</figure>
+</p>
+<p>Okay, next I try <a href="/static/VC97/FS9721-LP1.pdf"><code>FS9721-LP1</code></a>.
+A quick look at the table in <code>Section 10</code> confirmed that <code>0011</code> is resistance mode.
+I checked the other modes and became more confident that I have the right chip.
+<figure class="editorial-figure">
+  <div class="editorial-figure-frame"><a href="/static/VC97/lp1-measurement-mode.png"><img src="/static/VC97/lp1-measurement-mode.png" alt="FS9721-LP1 measurement modes" loading="lazy" decoding="async" /></a></div>
+  <figcaption class="editorial-figcaption"><span class="editorial-figcaption-title">FS9721-LP1 measurement modes</span></figcaption>
+</figure>
+</p>
+<p>In <code>Section 14.1</code> there&rsquo;s a <code>Common Use Circuit Diagram</code>, basically an example multimeter built with this chip.</p>
+<figure class="editorial-figure">
+  <div class="editorial-figure-frame"><a href="/static/VC97/lp1-common-use-circuit.png"><img src="/static/VC97/lp1-common-use-circuit.png" alt="FS9721-LP1 Common Use Circuit" loading="lazy" decoding="async" /></a></div>
+  <figcaption class="editorial-figcaption"><span class="editorial-figcaption-title">FS9721-LP1 Common Use Circuit</span></figcaption>
+</figure>
+
+<p>It&rsquo;s different from the schematic that I found for <code>VC97</code>, but the reference resistances match and it&rsquo;s more readable than the previous schematic.
+It&rsquo;s also easier to separate parts of the circuit for different measurements.
+<code>Sections 14.4</code> onwards focus on parts of the circuit and their purpose.
+The power circuit has a diagram for voltage levels, so I confirmed that my multimeter matches them.</p>
+<figure class="editorial-figure">
+  <div class="editorial-figure-frame"><a href="/static/VC97/lp1-voltage-levels.png"><img src="/static/VC97/lp1-voltage-levels.png" alt="FS9721-LP1 Voltage Levels" loading="lazy" decoding="async" /></a></div>
+  <figcaption class="editorial-figcaption"><span class="editorial-figcaption-title">FS9721-LP1 Voltage Levels</span></figcaption>
+</figure>
+
+<p>There is a slight deviation in the <code>REFI-AGND</code> voltage, mine had <code>4.4V</code>.
+It turns out it&rsquo;s adjustable with the <code>VR1</code> potentiometer on my board, but I couldn&rsquo;t get it below <code>4.2V</code>.</p>
+<p><code>Section 14.14 Resistance Measurement</code> presents only parts relevant to the resistance measurement.</p>
+<figure class="editorial-figure">
+  <div class="editorial-figure-frame"><a href="/static/VC97/lp1-resistance-measurement.png"><img src="/static/VC97/lp1-resistance-measurement.png" alt="FS9721-LP1 Section 14.14 Resistance Measurement" loading="lazy" decoding="async" /></a></div>
+  <figcaption class="editorial-figcaption"><span class="editorial-figcaption-title">FS9721-LP1 Section 14.14 Resistance Measurement</span></figcaption>
+</figure>
+
+<p>It&rsquo;s a simple circuit with <code>Rx</code> being the resistance being measured.
+One easy thing to tell is that the <code>COM</code> and <code>Ohm</code> terminals don&rsquo;t connect before they go into the IC, so the resistance between them should be high if not infinite.
+I set my unpowered multimeter to Ohm mode and measured the resistance between <code>COM</code> and <code>Ohm</code> with a working multimeter.
+<code>38kΩ</code>. Huh. That&rsquo;s pretty low, it seems that I have a short.</p>
+<p>A little digression on how the multimeter dial works.
+On the board, there&rsquo;s a set of concentric circles with partly exposed copper.
+On the bottom of the dial, there are small V-shaped metallic springs that connect the adjacent traces of copper when in the right position.
+I wanted to isolate the part of the circuit that causes the short, so I removed the springs until the short was gone.
+The last spring to remove pointed me to the two copper traces that when connected cause a short.
+This allowed me to focus on smaller parts of the circuit until I narrowed it down to a capacitor that measured <code>38kΩ</code> across it - <code>C18</code>.</p>
+<p><figure class="editorial-figure is-percent-width" style="--fig-width: 60%;">
+  <div class="editorial-figure-frame"><a href="/static/VC97/dial-back.jpg"><img src="/static/VC97/dial-back.jpg" alt="Back of the dial" loading="lazy" decoding="async" /></a></div>
+  <figcaption class="editorial-figcaption"><span class="editorial-figcaption-title">Back of the dial</span></figcaption>
+</figure>
+
+<figure class="editorial-figure is-percent-width" style="--fig-width: 60%;">
+  <div class="editorial-figure-frame"><a href="/static/VC97/exposed-copper.jpg"><img src="/static/VC97/exposed-copper.jpg" alt="Exposed copper" loading="lazy" decoding="async" /></a></div>
+  <figcaption class="editorial-figcaption"><span class="editorial-figcaption-title">Exposed copper</span></figcaption>
+</figure>
+
+<figure class="editorial-figure is-percent-width" style="--fig-width: 60%;">
+  <div class="editorial-figure-frame"><a href="/static/VC97/dial-back-closeup.jpg"><img src="/static/VC97/dial-back-closeup.jpg" alt="The V-shaped springs" loading="lazy" decoding="async" /></a></div>
+  <figcaption class="editorial-figcaption"><span class="editorial-figcaption-title">The V-shaped springs</span></figcaption>
+</figure>
+</p>
+<p>Now notice that at the beginning of the troubleshooting I didn&rsquo;t check the capacitors.
+I didn&rsquo;t know how I was supposed to check them.
+As I understood measuring capacitance in-circuit doesn&rsquo;t work and the capacitors are unmarked, so even if I determined their capacitance I had nothing to compare against.
+Maybe one of the schematics, but none of them were for my exact multimeter, so I didn&rsquo;t want to do that.
+After I finally found the “<code>38kΩ</code> capacitor”, it didn&rsquo;t seem right to me, but I wasn&rsquo;t sure what I should expect, so <a href="https://www.ifixit.com/Wiki/Troubleshhoting_logic_board_components">I googled</a>.
+It turns out when you try to measure the resistance across a capacitor it&rsquo;s supposed to start at some resistance and the resistance should “grow” as the capacitor gets charged.
+Other capacitors in the circuit did that and <code>C18</code> didn&rsquo;t. I concluded it was faulty.
+I checked <code>C18</code> on the other broken multimeter, the same thing, only different “resistance” - <code>5kΩ</code>.</p>
+<figure class="editorial-figure is-percent-width" style="--fig-width: 60%;">
+  <div class="editorial-figure-frame"><a href="/static/VC97/c18-closeup.jpg"><img src="/static/VC97/c18-closeup.jpg" alt="C18 - the culprit" loading="lazy" decoding="async" /></a></div>
+  <figcaption class="editorial-figcaption"><span class="editorial-figcaption-title">C18 - the culprit</span></figcaption>
+</figure>
+
+<p>I have an assortment of smd capacitors, so I would happily replace it, but what capacitance is it supposed to be?
+None of the schematics I looked at even use a capacitor there and I don&rsquo;t have a same-model working multimeter, so I didn&rsquo;t know what to replace it with.
+So I took a leap of faith and desoldered it.</p>
+<p>I reassembled the multimeter and it worked! It measured correct resistances again! But what did I break?</p>
+<p><strong>[UPDATE: 02.06.2022]</strong></p>
+<p>The mystery of <code>C18</code> is solved in <a href="http://niteria.github.io/posts/repairing-a-broken-multimeter-part-2/" title="Repairing a Broken Multimeter Part 2">Repairing a Broken Multimeter Part 2</a>.</p>
+    </div>
+    <nav class="article-pager" aria-label="Adjacent posts">
+      <div class="pager-slot pager-prev">
+        <span class="pager-label">&larr; Previous</span>
+        <a href="/posts/why-did-no-one-tell-me-about-gdb-add-index/" class="pager-title">Why did no one tell me about gdb-add-index?</a>
+      </div>
+      <div class="pager-slot pager-next">
+        <span class="pager-label">Next &rarr;</span>
+        <a href="/posts/fixing-yakuake-shift-tab/" class="pager-title">Fixing Yakuake Shift&#43;Tab</a>
+      </div>
+    </nav>
+  </div>
+</article>
+
+  </main>
+  <footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-colophon">
+      <p class="footer-copyright">&copy; Bartosz Nitka</p>
+      <p class="footer-note">Systems, silicon, hardware repair &amp; coding agents</p>
+    </div>
+    <nav class="footer-nav" aria-label="Footer navigation">
+      <ul class="footer-nav-list">
+        <li><a href="/archives/">Archives</a></li>
+        <li><a href="/series/">Series</a></li>
+        <li><a href="/tags/">Tags</a></li>
+        <li><a href="https://github.com/niteria" rel="me noopener">GitHub</a></li>
+        <li><a href="/index.xml">RSS</a></li>
+      </ul>
+    </nav>
+  </div>
+</footer>
+
+  
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-P5EZCXRPMM"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-P5EZCXRPMM');
+        }
+      </script>
+
+</body>
+</html>

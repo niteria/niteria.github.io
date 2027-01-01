@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><title>Recreating MacBook Charge Control on NixOS — Bartosz Nitka</title>
+  <meta name="description" content="After replacing the battery in my 2015 MacBook Pro, I wanted NixOS to stop holding it at 100 percent charge all day. macOS has proprietary battery-health and optimized-charging …">
+  <meta name="author" content="Bartosz Nitka">
+  <link rel="canonical" href="http://niteria.github.io/posts/recreating-macbook-charge-control-on-nixos/">
+  <meta property="og:site_name" content="Bartosz Nitka">
+  <meta property="og:title" content="Recreating MacBook Charge Control on NixOS">
+  <meta property="og:description" content="After replacing the battery in my 2015 MacBook Pro, I wanted NixOS to stop holding it at 100 percent charge all day. macOS has proprietary battery-health and optimized-charging …">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="http://niteria.github.io/posts/recreating-macbook-charge-control-on-nixos/">
+  <meta property="article:published_time" content="2026-08-01T04:13:49&#43;02:00">
+  <link rel="alternate" type="application/rss+xml" href="/index.xml" title="Bartosz Nitka">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23F9F9F6' stroke='%23E1E3DD' stroke-width='1.5'/%3E%3Crect x='5' y='5' width='22' height='2.2' fill='%23234678'/%3E%3Ctext x='16' y='24' text-anchor='middle' font-family='Georgia,serif' font-size='17' font-weight='600' fill='%2316181A'%3EB%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400;1,8..60,500&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/stone-monograph.min.772267e6c8a496f3160709223b235c36300a2b1c21d25c54433f22a24182296e.css" integrity="sha256-dyJn5siklvMWBwkiOyNcNjAKKxwh0lxUQz8iokGCKW4=">
+</head>
+
+<body class="is-page section-posts">
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header">
+  <div class="header-inner">
+    <div class="header-brand">
+      <a href="/" class="header-title">Bartosz Nitka</a>
+      <p class="header-subtitle">Systems, silicon, hardware repair &amp; coding agents</p>
+    </div>
+    <nav class="header-nav" aria-label="Primary navigation">
+      <ul class="header-nav-list"><li>
+            <a href="/" class="header-nav-link is-active" aria-current="page">Writing</a>
+          </li><li>
+            <a href="/pages/" class="header-nav-link">Pages</a>
+          </li><li>
+            <a href="/archives/" class="header-nav-link">Archives</a>
+          </li>
+        <li>
+          <a href="/index.xml" class="header-nav-link header-rss" title="RSS Feed" aria-label="RSS Feed">RSS</a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+  <main id="content" class="site-main">
+    <article class="editorial-article">
+  <div class="reading-column">
+
+    <header class="article-header">
+      <div class="article-meta-line">
+        <time datetime="2026-08-01">August 1, 2026</time>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>4 min read</span>
+      </div>
+
+      <h1 class="article-title">Recreating MacBook Charge Control on NixOS</h1>
+      <ul class="tag-list" aria-label="Tags">
+        <li><a href="/tags/nixos/" class="tag-link">nixos</a></li>
+        <li><a href="/tags/hardware/" class="tag-link">hardware</a></li>
+        <li><a href="/tags/repair/" class="tag-link">repair</a></li>
+      </ul>
+    </header>
+
+    <div class="prose">
+      <aside class="clanker-note" aria-label="How this post was written">
+  <p class="clanker-note-body"><span class="clanker-note-label">How this post was written:</span> The experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See <a href="http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/">my series on working with clankers</a>.</p>
+</aside>
+
+<p>After replacing the battery in my 2015 MacBook Pro, I wanted NixOS to stop holding it at 100 percent charge all day.</p>
+<p>macOS has proprietary battery-health and optimized-charging behavior.
+I did not try to reproduce Apple&rsquo;s prediction model.</p>
+<p>I built a deterministic alternative: 80 percent normally, 100 percent after unplugging for travel, then back to 80.</p>
+<h1 id="the-behavior-missing-from-linux">The behavior missing from Linux</h1>
+<p><a href="https://support.apple.com/en-us/102338">Apple&rsquo;s battery management</a> learns the daily charging routine and may delay charging above 80 percent until it predicts the full capacity will be needed.
+It also offers &ldquo;Charge to Full Now&rdquo;, and it occasionally charges to 100 percent anyway to keep its estimates accurate.</p>
+<p><a href="https://nixos.org/">NixOS</a> on this Intel MacBook did not have that integration.</p>
+<p>The machine would remain connected to mains power at full charge unless I managed it manually.
+In March 2026 I installed a replacement battery and reset the SMC and NVRAM, and I wanted a policy I could understand and reproduce.</p>
+<h1 id="exposing-the-smc-threshold">Exposing the SMC threshold</h1>
+<p>The <a href="https://github.com/c---/applesmc-next"><code>applesmc-next</code> project</a> patches Linux&rsquo;s support for the Apple SMC on Intel Macs, so that battery charge thresholds can be set.
+It exposes the charge-stop limit through the standard power-supply sysfs interface.</p>
+<p>Writing <code>80</code> to <code>charge_control_end_threshold</code> stops charging at around 80 percent.
+The value persists in the SMC across power cycles and operating systems until it is changed or the SMC is reset.</p>
+<p>I packaged a pinned <code>applesmc-next</code> revision as a Nix kernel-module package.
+It builds against whichever kernel the NixOS configuration selects and installs the patched <code>applesmc</code> and <code>sbs</code> modules.
+The NixOS module makes sure <code>sbs</code> is loaded first.
+It also installs the project&rsquo;s TLP integration and writes the normal end threshold at boot.</p>
+<p>On the laptop&rsquo;s side the whole thing is one option:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-nix" data-lang="nix"><span class="line"><span class="cl"><span class="n">hardware</span><span class="o">.</span><span class="n">apple</span><span class="o">.</span><span class="n">battery</span> <span class="o">=</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="n">enable</span> <span class="o">=</span> <span class="no">true</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">  <span class="n">endThreshold</span> <span class="o">=</span> <span class="mi">80</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">  <span class="n">enableSmartTravelMode</span> <span class="o">=</span> <span class="no">true</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">};</span>
+</span></span></code></pre></div><p>Behind it are the source revision and hash, the kernel-specific build, the module ordering, the boot threshold, a service, a timer and a command-line tool.</p>
+<h1 id="travel-mode">Travel mode</h1>
+<p>A permanent 80 percent cap is inconvenient immediately before leaving home.</p>
+<p>The module generates a <code>battery-threshold</code> command with a normal and a travel mode.
+Run without arguments, it applies a simple state machine:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="cl">unplugged                  -&gt; threshold 100, mode travel
+</span></span><span class="line"><span class="cl">reconnected below 95%     -&gt; keep threshold 100
+</span></span><span class="line"><span class="cl">reconnected at 95% or more -&gt; restore threshold 80
+</span></span></code></pre></div><p>An unplug event is treated as intent to travel.
+The laptop may then charge nearly full when power returns.
+Once it reaches 95 percent, the normal cap returns.</p>
+<p>A udev rule reacts to changes of the power adapter and starts a systemd oneshot service which runs the command.
+A timer starts the same service every four minutes, which is how the system notices that travel charging has reached the point where it should revert.</p>
+<p>The mode is a one-word file under <code>/var/lib</code>.
+The controller and the policy are declarative.</p>
+<h1 id="what-it-does-not-reproduce">What it does not reproduce</h1>
+<p>This is not Apple&rsquo;s Optimized Battery Charging.</p>
+<p>It does not learn my schedule.
+It does not predict departure time.
+The driver does not implement a start threshold, and nothing actively discharges the battery.
+Returning the limit to 80 at 95 percent stops further charging; it does not pull the battery back down.</p>
+<p>Any unplug event selects travel mode, including a brief accidental disconnect.
+The helper also tolerates sysfs write errors too quietly, and the udev rule matches the adapter name this MacBook exposes.</p>
+<p><code>applesmc-next</code> remains an out-of-tree kernel module with the maintenance risks that implies.</p>
+<p>Those limitations are acceptable for my current use.</p>
+<p>Apple now has the simple version too.
+Since macOS 26.4 there is a Charge Limit setting between 80 and 100 percent, for Macs with Apple silicon.
+Mine is from 2015.</p>
+<h1 id="declarative-policy-over-mutable-hardware">Declarative policy over mutable hardware</h1>
+<p>The battery percentage is physical state.
+The SMC threshold is persistent mutable firmware state.
+The travel marker is mutable filesystem state.</p>
+<p>NixOS does not turn any of those into immutable derivations.
+It defines how the machine should manage them.</p>
+<p>It is still running on the MacBook.
+Most days it caps charge at 80 percent.
+When I unplug, it prepares for travel without requiring me to remember a command in advance.</p>
+<p>This is less clever than Apple&rsquo;s model and much easier to explain.</p>
+    </div>
+    <nav class="article-pager" aria-label="Adjacent posts">
+      <div class="pager-slot pager-prev">
+        <span class="pager-label">&larr; Previous</span>
+        <a href="/posts/thingino-on-tp-link-tapo-c210-v3/" class="pager-title">From a Tapo C210 to a Fully Working Thingino Camera</a>
+      </div>
+      <div class="pager-slot pager-next">
+        <span class="pager-label">Next &rarr;</span>
+        <a href="/posts/xiaomi-air-purifier-local-control-and-filter-drm/" class="pager-title">Local Control and Filter DRM in a Xiaomi Air Purifier</a>
+      </div>
+    </nav>
+  </div>
+</article>
+
+  </main>
+  <footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-colophon">
+      <p class="footer-copyright">&copy; Bartosz Nitka</p>
+      <p class="footer-note">Systems, silicon, hardware repair &amp; coding agents</p>
+    </div>
+    <nav class="footer-nav" aria-label="Footer navigation">
+      <ul class="footer-nav-list">
+        <li><a href="/archives/">Archives</a></li>
+        <li><a href="/series/">Series</a></li>
+        <li><a href="/tags/">Tags</a></li>
+        <li><a href="https://github.com/niteria" rel="me noopener">GitHub</a></li>
+        <li><a href="/index.xml">RSS</a></li>
+      </ul>
+    </nav>
+  </div>
+</footer>
+
+  
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-P5EZCXRPMM"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-P5EZCXRPMM');
+        }
+      </script>
+
+</body>
+</html>

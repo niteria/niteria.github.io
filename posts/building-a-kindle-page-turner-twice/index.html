@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><title>Building a Kindle Page Turner Twice — Bartosz Nitka</title>
+  <meta name="description" content="I wanted to turn pages while reading in bed without reaching for the Kindle. I solved that problem twice. The first solution was an ESP8266, a power bank and a custom enclosure …">
+  <meta name="author" content="Bartosz Nitka">
+  <link rel="canonical" href="http://niteria.github.io/posts/building-a-kindle-page-turner-twice/">
+  <meta property="og:site_name" content="Bartosz Nitka">
+  <meta property="og:title" content="Building a Kindle Page Turner Twice">
+  <meta property="og:description" content="I wanted to turn pages while reading in bed without reaching for the Kindle. I solved that problem twice. The first solution was an ESP8266, a power bank and a custom enclosure …">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="http://niteria.github.io/posts/building-a-kindle-page-turner-twice/">
+  <meta property="article:published_time" content="2026-07-25T04:13:49&#43;02:00">
+  <link rel="alternate" type="application/rss+xml" href="/index.xml" title="Bartosz Nitka">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23F9F9F6' stroke='%23E1E3DD' stroke-width='1.5'/%3E%3Crect x='5' y='5' width='22' height='2.2' fill='%23234678'/%3E%3Ctext x='16' y='24' text-anchor='middle' font-family='Georgia,serif' font-size='17' font-weight='600' fill='%2316181A'%3EB%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400;1,8..60,500&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/stone-monograph.min.772267e6c8a496f3160709223b235c36300a2b1c21d25c54433f22a24182296e.css" integrity="sha256-dyJn5siklvMWBwkiOyNcNjAKKxwh0lxUQz8iokGCKW4=">
+</head>
+
+<body class="is-page section-posts">
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header">
+  <div class="header-inner">
+    <div class="header-brand">
+      <a href="/" class="header-title">Bartosz Nitka</a>
+      <p class="header-subtitle">Systems, silicon, hardware repair &amp; coding agents</p>
+    </div>
+    <nav class="header-nav" aria-label="Primary navigation">
+      <ul class="header-nav-list"><li>
+            <a href="/" class="header-nav-link is-active" aria-current="page">Writing</a>
+          </li><li>
+            <a href="/pages/" class="header-nav-link">Pages</a>
+          </li><li>
+            <a href="/archives/" class="header-nav-link">Archives</a>
+          </li>
+        <li>
+          <a href="/index.xml" class="header-nav-link header-rss" title="RSS Feed" aria-label="RSS Feed">RSS</a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+  <main id="content" class="site-main">
+    <article class="editorial-article">
+  <div class="reading-column">
+
+    <header class="article-header">
+      <div class="article-meta-line">
+        <time datetime="2026-07-25">July 25, 2026</time>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>6 min read</span>
+      </div>
+
+      <h1 class="article-title">Building a Kindle Page Turner Twice</h1>
+      <ul class="tag-list" aria-label="Tags">
+        <li><a href="/tags/electronics/" class="tag-link">electronics</a></li>
+        <li><a href="/tags/cad/" class="tag-link">cad</a></li>
+        <li><a href="/tags/openbeken/" class="tag-link">openbeken</a></li>
+      </ul>
+    </header>
+
+    <div class="prose">
+      <aside class="clanker-note" aria-label="How this post was written">
+  <p class="clanker-note-body"><span class="clanker-note-label">How this post was written:</span> The experience, the work and the decisions are mine. I used a clanker (a coding agent) to turn my notes, commits and memories into a cohesive story, then reviewed it for accuracy. See <a href="http://niteria.github.io/posts/why-its-frustrating-to-work-with-clankers/">my series on working with clankers</a>.</p>
+</aside>
+
+<p>I wanted to turn pages while reading in bed without reaching for the Kindle.</p>
+<p>I solved that problem twice.
+The first solution was an ESP8266, a power bank and a custom enclosure shaped like a laser pointer.
+The second was a cheap Tuya scene switch, OpenBeken and Berry.</p>
+<p>The second remote was much smaller.
+Getting there took a year.</p>
+<h1 id="making-a-kindle-accept-commands">Making a Kindle accept commands</h1>
+<p>My Kindle Paperwhite 4 was jailbroken, which made the software side possible.
+The first plan was wonderfully direct:</p>
+<ol>
+<li>Start the Kindle&rsquo;s BusyBox <code>httpd</code>.</li>
+<li>Record touchscreen events from <code>/dev/input/event2</code>.</li>
+<li>Expose small HTTP endpoints which replay those events.</li>
+<li>Have a handheld controller call the endpoints.</li>
+</ol>
+<p>The controller was a D1 Mini with an ESP8266.
+It created its own Wi-Fi access point, gave the Kindle a predictable address and sent HTTP requests for next and previous page.
+This made the remote independent of my home network.</p>
+<p>The recovered sketch used the <a href="https://github.com/mathertel/OneButton">OneButton library</a>.
+A single click turned the page forward, a double click went back and a long press shut the controller down.
+After five minutes of inactivity it told the Kindle to restore normal screensaver behavior and put the ESP8266 into deep sleep.</p>
+<p>There was an important limitation hidden in that last sentence.
+The ESP8266 did not wake from an ordinary button press in this design.
+It needed a reset.</p>
+<p>Still, by 1 June 2024 I had a working physical prototype.
+The next problem was making it pleasant to hold.</p>
+<figure class="editorial-figure" style="--fig-width: 640px;">
+  <div class="editorial-figure-frame"><img src="/static/kindle/esp8266-prototype.jpg" alt="The June 2024 prototype on a workbench: a Kindle Paperwhite 4 next to a stick power bank, an ESP8266 board and a tactile button on two blue wires." loading="lazy" decoding="async" /></div>
+</figure>
+
+<h1 id="a-circuit-looking-for-a-body">A circuit looking for a body</h1>
+<p>The prototype needed room for a D1 Mini, buttons and a power bank.
+I started building standoffs, button mounts, a battery holder and a cap.</p>
+<p>At first I was treating the enclosure as a box which needed enough internal volume.
+That produced a box.
+It held the parts, but it was not a natural object to keep in one hand while reading.</p>
+<p>The useful comparison was a laser pointer.
+A laser pointer is long because its parts need length, but its exterior does not apologize for that fact.
+It is a deliberate handheld shape rather than a project box with rounded corners.</p>
+<p>The modeling breakthrough fit in one line of my notes:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="cl">ellipse and circle revolved and cut
+</span></span></code></pre></div><p>Instead of constructing the outside face by face, I drew a profile from an ellipse and a circle, revolved it into a body and cut that body into printable top and bottom halves.
+The electronics then became cutouts inside the form.</p>
+<p>That reversal mattered.
+I was no longer arranging walls around components.
+I was starting with the object I wanted to hold and subtracting the space required by the hardware.</p>
+<p>The <a href="http://niteria.github.io/posts/treating-cad-models-as-software/">FreeCAD model</a> grew board and power-bank pockets, a tube, a locating pin, button cutouts and internal standoffs.
+Printed iterations exposed the ordinary details which CAD renders invisible: a button hole needed more clearance, a standoff needed to be larger, a button was not quite centered and the edges still needed a chamfer.</p>
+<p>I also experimented with another power arrangement using pogo pins and considered keyboard switches with replaceable inserts.
+The custom remote was becoming a substantial mechanical project of its own.</p>
+<h1 id="a-better-enclosure-from-a-factory">A better enclosure from a factory</h1>
+<p>In February 2025 I was flashing Tuya devices with <a href="https://github.com/openshwprojects/OpenBK7231T_App">OpenBeken</a>.
+Among them were two compact <code>LKWSW201</code> two-button Wi-Fi scene switches, each 51 × 51 × 16.5 mm and 18 g.</p>
+<figure class="editorial-figure" style="--fig-width: 560px;">
+  <div class="editorial-figure-frame"><img src="/static/kindle/scene-switches.jpg" alt="Two compact white LKWSW201 two-button Wi-Fi scene switches above their boxes listing 51 x 51 x 16.5 mm dimensions, 18 g weight and AAA batteries." loading="lazy" decoding="async" /></div>
+</figure>
+
+<p>Each already contained:</p>
+<ul>
+<li>two usable buttons;</li>
+<li>a BK7231N module;</li>
+<li>a finished enclosure;</li>
+<li>space for two AAA batteries;</li>
+<li>hardware designed to spend most of its life asleep.</li>
+</ul>
+<p>It was almost exactly the object I had been trying to manufacture around the ESP8266.</p>
+<p>The ready-made ergonomics and battery hardware were better suited to the job, and OpenBeken&rsquo;s deep-sleep support gave the remote a more appropriate power model.
+A handheld remote should wake, do one thing and disappear again.</p>
+<p>The first OpenBeken scripts were mostly bring-up code.
+They sampled the wake GPIOs, copied button states into channels, waited for Wi-Fi, called HTTP endpoints and returned to deep sleep.
+Distinguishing which button caused wake did not work reliably at first, and the device could also wake periodically.</p>
+<p>The hardware was right.
+The coordination logic was still awkward.</p>
+<h1 id="berry-and-koreader">Berry and KOReader</h1>
+<p>By then I was porting the <a href="https://berry-lang.github.io/">Berry embedded language</a> from Tasmota into OpenBeken, <a href="http://niteria.github.io/posts/from-tuya-cloud-to-berry-on-openbeken/">a project with its own longer story</a>.
+The Kindle remote became one of its first serious uses.</p>
+<p>I also changed the Kindle side.
+Instead of replaying raw touchscreen events, the final remote talked to <a href="https://github.com/koreader/koreader">KOReader&rsquo;s HTTP Inspector interface</a> directly:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="cl">/koreader/event/GotoViewRel/-1
+</span></span><span class="line"><span class="cl">/koreader/event/GotoViewRel/1
+</span></span></code></pre></div><p>In May 2025 I wrote a <code>kindleremote</code> Berry module which attached handlers to the two button channels, sent previous-page and next-page events, called <code>preventScreenSaver.cgi</code> on the Kindle while active and reset a one-minute inactivity timer after every press:</p>
+<pre tabindex="0"><code class="language-berry" data-lang="berry">addEventHandler(&#34;Channel5&#34;, def()
+  runCmd(&#34;sendGet &#34; + host + &#34;:8080/koreader/event/GotoViewRel/-1&#34;)
+  prevent_sleep()
+  inactivity_timeout()
+end)
+
+addEventHandler(&#34;Channel4&#34;, def()
+  runCmd(&#34;sendGet &#34; + host + &#34;:8080/koreader/event/GotoViewRel/1&#34;)
+  prevent_sleep()
+  inactivity_timeout()
+end)
+</code></pre><p>When that timer expired, it called <code>disconnect.cgi</code> to restore the Kindle&rsquo;s sleep behavior and put the BK7231N back into <code>PinDeepSleep</code> for six hours (waking immediately on a button press).</p>
+<p>By July 2025 the remote could run in two network modes selected by Channel 3.
+At home it joined the existing Wi-Fi network and talked to <code>kindle.test</code>.
+Away from home it created its own access point and the Kindle connected directly to it, preserving the useful property of the first ESP8266 prototype.</p>
+<p>This version became a deployed device.</p>
+<h1 id="the-remote-finds-a-firmware-bug">The remote finds a firmware bug</h1>
+<p>The project also exposed a problem in OpenBeken&rsquo;s Berry integration.</p>
+<p>Importing <code>kindleremote</code> from an HTTP command worked.
+Importing the same module from <code>addRepeatingEvent</code> crashed the BK7231N.</p>
+<p>The difference was not Berry source code.
+The two calls ran in different FreeRTOS tasks: <code>berry import</code> over HTTP ran in the HTTP server task, while <code>addRepeatingEvent</code> ran inside the <code>QuickTick</code> timer task.
+Compilation (<code>be_loadstring</code>) succeeded, and execution (<code>be_pcall</code>) blew the stack.</p>
+<p>I enabled <code>uxTaskGetStackHighWaterMark</code> and logged the minimum free stack inside <code>berryRun</code>: 1784 words left on the HTTP task, versus just 222 words on the timer task.
+Increasing <code>configTIMER_TASK_STACK_DEPTH</code> to 6000 bytes made the import work, and in the meantime deferring the import via <code>setTimeout(def() import kindleremote end, 0)</code> worked around it on stock builds.
+That diagnosis became <a href="https://github.com/openshwprojects/OpenBK7231T_App/issues/1663">OpenBeken issue #1663</a>.</p>
+<p>A script can be perfectly valid and still fail because one firmware callback happens to place the VM on a smaller task stack.</p>
+<h1 id="solving-the-right-problem">Solving the right problem</h1>
+<p>I still like the custom enclosure.
+The laser-pointer insight changed how I approached its shape, and the model became far more intentional after it.
+That work was not wasted merely because the final remote used an enclosure somebody else had manufactured.</p>
+<p>But the object I wanted was not a showcase for a D1 Mini, a power bank or my ability to model two mating shells.
+It was a page button for reading in bed.</p>
+<p>The Tuya scene switch was already a good page button.
+OpenBeken let me replace the software which made it dependent on Tuya.
+Berry let me express the behavior I wanted.
+KOReader gave me a cleaner interface than pretending to be a finger on <code>/dev/input/event2</code>.</p>
+<p>The first build taught me how to make the whole system.
+The second taught me which parts I did not need to make.</p>
+    </div>
+    <nav class="article-pager" aria-label="Adjacent posts">
+      <div class="pager-slot pager-prev">
+        <span class="pager-label">&larr; Previous</span>
+        <a href="/posts/reverse-engineering-the-logitech-z906-remote/" class="pager-title">Reverse Engineering the Logitech Z906 Remote</a>
+      </div>
+      <div class="pager-slot pager-next">
+        <span class="pager-label">Next &rarr;</span>
+        <a href="/posts/turning-on-an-xbox-with-a-chain-of-infrared/" class="pager-title">Turning On an Xbox With a Chain of Infrared</a>
+      </div>
+    </nav>
+  </div>
+</article>
+
+  </main>
+  <footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-colophon">
+      <p class="footer-copyright">&copy; Bartosz Nitka</p>
+      <p class="footer-note">Systems, silicon, hardware repair &amp; coding agents</p>
+    </div>
+    <nav class="footer-nav" aria-label="Footer navigation">
+      <ul class="footer-nav-list">
+        <li><a href="/archives/">Archives</a></li>
+        <li><a href="/series/">Series</a></li>
+        <li><a href="/tags/">Tags</a></li>
+        <li><a href="https://github.com/niteria" rel="me noopener">GitHub</a></li>
+        <li><a href="/index.xml">RSS</a></li>
+      </ul>
+    </nav>
+  </div>
+</footer>
+
+  
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-P5EZCXRPMM"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-P5EZCXRPMM');
+        }
+      </script>
+
+</body>
+</html>
